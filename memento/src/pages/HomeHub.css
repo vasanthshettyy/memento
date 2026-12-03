@@ -139,7 +139,8 @@
 
 .hub-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+  align-items: stretch;
   gap: 20px;
 }
 
@@ -147,7 +148,8 @@
   padding: 22px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
+  height: 100%;
   transform-style: preserve-3d;
   transition: transform 180ms var(--ease-out-quart);
 }
@@ -159,7 +161,7 @@
 .card-preview {
   height: 112px;
   border-radius: 14px;
-  background: rgba(5, 7, 12, 0.72);
+  background: #0a0b0e;
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
@@ -167,7 +169,7 @@
   overflow: hidden;
 }
 
-/* Mini 3x3 Number Grid idle pulse */
+/* Mini 3x3 Number Grid idle pulse (GPU-only transform + opacity) */
 .mini-grid {
   display: grid;
   grid-template-columns: repeat(3, 24px);
@@ -178,16 +180,17 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(244, 244, 246, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--text-muted);
-  animation: mini-pulse 3.6s infinite;
-  animation-delay: calc(var(--i) * 0.4s);
+  opacity: 0.65;
+  animation: mini-pulse 4.5s infinite ease-in-out;
+  animation-delay: calc(var(--i) * 0.5s);
 }
 
 .game-card:hover .mini-cell {
@@ -196,14 +199,12 @@
 
 @keyframes mini-pulse {
   0%, 100% {
-    background: rgba(255, 255, 255, 0.06);
-    color: var(--text-muted);
-    border-color: rgba(255, 255, 255, 0.1);
+    opacity: 0.55;
+    transform: scale(1);
   }
-  15%, 28% {
-    background: rgba(0, 114, 178, 0.35);
-    color: #ffffff;
-    border-color: var(--accent-sky);
+  20%, 32% {
+    opacity: 1;
+    transform: scale(1.06);
   }
 }
 
@@ -267,25 +268,26 @@
 }
 
 .mode-pill.is-selected {
-  background: rgba(0, 114, 178, 0.25);
-  border-color: var(--accent-sky);
-  color: var(--text-primary);
+  background: rgba(244, 244, 246, 0.1);
+  border-color: rgba(244, 244, 246, 0.28);
+  color: #f4f4f6;
 }
 
 .stats-row {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 12px;
+  margin-top: auto;
   padding: 12px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: rgba(255, 255, 255, 0.025);
   border: 1px solid var(--border-subtle);
 }
 
 .stat-label {
   display: block;
   font-size: 0.75rem;
-  color: var(--text-muted);
+  color: var(--text-subtle);
 }
 
 .stat-value {

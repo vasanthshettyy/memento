@@ -18,9 +18,7 @@
   position: fixed;
   inset: 0;
   pointer-events: none;
-  background:
-    radial-gradient(600px circle at 20% 15%, rgba(0, 114, 178, 0.16), transparent 60%),
-    radial-gradient(500px circle at 80% 85%, rgba(0, 158, 115, 0.12), transparent 60%);
+  background: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 70%);
   opacity: 1;
   transition: opacity var(--duration-base) var(--ease-out-quart);
 }
@@ -75,28 +73,49 @@
 }
 
 .game-shell-footer {
-  margin-top: 20px;
+  margin-top: 24px;
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 .end-run-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 22px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
   font-family: var(--font-sans);
-  font-size: 0.8125rem;
-  padding: 6px 10px;
-  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 12px;
   cursor: pointer;
   touch-action: manipulation;
   transition: color var(--duration-fast) var(--ease-out-quart),
-    background-color var(--duration-fast) var(--ease-out-quart);
+    background-color var(--duration-fast) var(--ease-out-quart),
+    border-color var(--duration-fast) var(--ease-out-quart);
 }
 
 .end-run-btn:hover {
-  color: var(--text-primary);
-  background-color: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  background-color: rgba(213, 94, 0, 0.16);
+  border-color: rgba(213, 94, 0, 0.45);
+}
+
+@media (max-width: 640px) {
+  .game-viewport {
+    padding: 12px 10px;
+  }
+
+  .game-shell-card {
+    padding: 18px 14px;
+  }
+
+  .game-shell-header {
+    margin-bottom: 14px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

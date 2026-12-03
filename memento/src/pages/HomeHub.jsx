@@ -51,6 +51,9 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
   const [gridMode, setGridMode] = useState('schulte');
   const [gridSize, setGridSize] = useState(25);
   const [fishMode, setFishMode] = useState('forward');
+  const [fishStartLength, setFishStartLength] = useState(3);
+  const [pairTheme, setPairTheme] = useState('shapes');
+  const [pairBoard, setPairBoard] = useState('4x4');
 
   const isNarrow = hwInfo.viewportWidth > 0 && hwInfo.viewportWidth < 360;
   const gridSizes = isNarrow ? [15, 25, 40] : [15, 25, 40, 50];
@@ -92,6 +95,14 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
       }
     : GRID_STATS[gridMode][gridSize] || { best: '—', noise: 'No runs' };
   const currentFishStat = FISH_STATS[fishMode];
+  const pairSummaryKey = `pair_match:${pairTheme}_${pairBoard}:${hwInfo.input}`;
+  const savedPair = summary?.bests?.[pairSummaryKey];
+  const currentPairStat = savedPair
+    ? {
+        best: `${(savedPair.bestTimeMs / 1000).toFixed(2)}s`,
+        noise: savedPair.noiseFlag || 'Clean',
+      }
+    : { best: '—', noise: 'No runs' };
 
   return (
     <div className="hub-page">
@@ -303,6 +314,19 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
               </button>
             </div>
 
+            <div className="pill-group" role="group" aria-label="Starting fish span">
+              {[3, 4, 5].map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  className={`mode-pill ${fishStartLength === count ? 'is-selected' : ''}`}
+                  onClick={() => setFishStartLength(count)}
+                >
+                  {count} fish
+                </button>
+              ))}
+            </div>
+
             <div className="stats-row">
               <div>
                 <span className="stat-label">Max Span</span>
@@ -316,7 +340,78 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
 
             <TactileButton
               variant="primary"
-              onPress={() => onLaunchGame?.({ gameType: 'glow_fish', mode: fishMode })}
+              onPress={() => onLaunchGame?.({ gameType: 'glow_fish', mode: fishMode, startLength: fishStartLength })}
+            >
+              <Play size={16} />
+              Launch
+            </TactileButton>
+          </article>
+
+          {/* Card 3: Pair Match */}
+          <article
+            className="liquid-glass game-card"
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+          >
+            <div className="card-preview" aria-hidden="true">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 28px)', gap: '6px' }}>
+                {[0, 1, 2, 3].map((i) => (
+                  <div key={i} className="mini-cell" style={{ '--i': i, width: '28px', height: '28px' }}>
+                    ?
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h2 className="card-title">Pair Match</h2>
+              <p className="card-desc">Flip two cards at a time and clear the board.</p>
+            </div>
+
+            <div className="pill-group" role="group" aria-label="Pair Match theme">
+              {['shapes', 'numbers', 'letters'].map((t) => (
+                <button
+                  key={t}
+                  type="button"
+                  className={`mode-pill ${pairTheme === t ? 'is-selected' : ''}`}
+                  onClick={() => setPairTheme(t)}
+                >
+                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                </button>
+              ))}
+            </div>
+
+            <div className="pill-group" role="group" aria-label="Pair Match board">
+              {[
+                { id: '4x3', label: '4×3' },
+                { id: '4x4', label: '4×4' },
+                { id: '6x4', label: '6×4' },
+              ].map((b) => (
+                <button
+                  key={b.id}
+                  type="button"
+                  className={`mode-pill ${pairBoard === b.id ? 'is-selected' : ''}`}
+                  onClick={() => setPairBoard(b.id)}
+                >
+                  {b.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="stats-row">
+              <div>
+                <span className="stat-label">Personal Best</span>
+                <span className="stat-value">{currentPairStat.best}</span>
+              </div>
+              <div>
+                <span className="stat-label">Noise Band</span>
+                <span className="stat-value">{currentPairStat.noise}</span>
+              </div>
+            </div>
+
+            <TactileButton
+              variant="primary"
+              onPress={() => onLaunchGame?.({ gameType: 'pair_match', theme: pairTheme, board: pairBoard })}
             >
               <Play size={16} />
               Launch

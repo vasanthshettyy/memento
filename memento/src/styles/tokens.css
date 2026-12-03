@@ -1,18 +1,19 @@
 :root {
   /* Surfaces */
-  --bg-trial: #05070c;
-  --bg-shell: #0a0f1c;
-  --surface-elevated: rgba(15, 23, 42, 0.72);
-  --surface-glass: rgba(255, 255, 255, 0.04);
-  --surface-glass-hover: rgba(255, 255, 255, 0.07);
+  --bg-trial: #07080a;
+  --bg-shell: #0a0b0e;
+  --surface-elevated: rgba(17, 19, 24, 0.85);
+  --surface-glass: rgba(17, 19, 24, 0.85);
+  --surface-glass-hover: rgba(24, 27, 34, 0.9);
 
   /* Text */
-  --text-primary: #f8fafc;
-  --text-muted: #94a3b8;
+  --text-primary: #f4f4f6;
+  --text-muted: #8e929b;
+  --text-subtle: #5a5e68;
 
   /* Borders */
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-specular: rgba(255, 255, 255, 0.22);
+  --border-subtle: rgba(255, 255, 255, 0.07);
+  --border-specular: rgba(255, 255, 255, 0.12);
 
   /* Okabe-Ito Colorblind-Safe Accents */
   --accent-blue: #0072b2;
@@ -44,6 +45,8 @@ body {
   padding: 0;
   min-height: 100%;
   background-color: var(--bg-shell);
+  background-image: radial-gradient(ellipse 70% 40% at 50% 0%, rgba(255, 255, 255, 0.035), transparent 70%);
+  background-repeat: no-repeat;
   color: var(--text-primary);
   font-family: var(--font-sans);
   line-height: 1.5;
@@ -55,4 +58,3 @@ body {
 #root {
   min-height: 100vh;
 }
-

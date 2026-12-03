@@ -47,9 +47,17 @@
 }
 
 .tactile-btn--primary {
-  --btn-bg: var(--accent-blue);
-  --btn-border: rgba(86, 180, 233, 0.45);
-  --btn-text: #ffffff;
+  background: linear-gradient(180deg, #1e2129 0%, #16181f 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-top-color: rgba(255, 255, 255, 0.15);
+  color: #f4f4f6;
+  box-shadow: 0 4px 0 #090a0d;
+}
+
+.tactile-btn--primary:active:not(:disabled),
+.tactile-btn--primary.is-pressed:not(:disabled) {
+  transform: translate3d(0, 4px, 0);
+  box-shadow: 0 0 0 #090a0d;
 }
 
 .tactile-btn--secondary {
