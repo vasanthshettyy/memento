@@ -1,0 +1,333 @@
+.hub-page {
+  min-height: 100vh;
+  padding: 20px 24px 48px;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+.hub-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+}
+
+.hub-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.hub-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.hub-nav {
+  display: flex;
+  gap: 6px;
+}
+
+.hub-nav-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--duration-fast) var(--ease-out-quart),
+    background-color var(--duration-fast) var(--ease-out-quart);
+}
+
+.hub-nav-tab:hover {
+  color: var(--text-primary);
+}
+
+.hub-nav-tab.is-active {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: var(--border-subtle);
+}
+
+.hub-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.hw-pill-wrap {
+  position: relative;
+}
+
+.hw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.hw-pill:hover {
+  color: var(--text-primary);
+  border-color: var(--border-specular);
+}
+
+.hw-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 220px;
+  padding: 14px;
+  display: grid;
+  gap: 10px;
+  font-size: 0.82rem;
+}
+
+.streak-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(230, 159, 0, 0.12);
+  border: 1px solid rgba(230, 159, 0, 0.3);
+  color: var(--accent-amber);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.user-avatar-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 10px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+.user-avatar-img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.hub-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.game-card {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  transform-style: preserve-3d;
+  transition: transform 180ms var(--ease-out-quart);
+}
+
+.game-card:active {
+  transform: scale(0.99);
+}
+
+.card-preview {
+  height: 112px;
+  border-radius: 14px;
+  background: rgba(5, 7, 12, 0.72);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Mini 3x3 Number Grid idle pulse */
+.mini-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 24px);
+  gap: 6px;
+}
+
+.mini-cell {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  animation: mini-pulse 3.6s infinite;
+  animation-delay: calc(var(--i) * 0.4s);
+}
+
+.game-card:hover .mini-cell {
+  animation-play-state: paused;
+}
+
+@keyframes mini-pulse {
+  0%, 100% {
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    border-color: rgba(255, 255, 255, 0.1);
+  }
+  15%, 28% {
+    background: rgba(0, 114, 178, 0.35);
+    color: #ffffff;
+    border-color: var(--accent-sky);
+  }
+}
+
+/* Glow Fish SVG drift */
+.fish-drift-1 {
+  animation: fish-swim 7s ease-in-out infinite;
+}
+.fish-drift-2 {
+  animation: fish-swim 9s ease-in-out infinite reverse;
+}
+.fish-drift-3 {
+  animation: fish-swim 8s ease-in-out infinite 1.2s;
+}
+
+.game-card:hover .fish-drift-1,
+.game-card:hover .fish-drift-2,
+.game-card:hover .fish-drift-3 {
+  animation-play-state: paused;
+}
+
+@keyframes fish-swim {
+  0%, 100% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(12px, -4px);
+  }
+}
+
+.card-title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.card-desc {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.pill-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.mode-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  min-height: 32px;
+}
+
+.mode-pill.is-selected {
+  background: rgba(0, 114, 178, 0.25);
+  border-color: var(--accent-sky);
+  color: var(--text-primary);
+}
+
+.stats-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+@media (max-width: 760px) {
+  .hub-page {
+    padding: 16px 14px 36px;
+  }
+
+  .hub-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hw-popover {
+    right: auto;
+    left: 0;
+  }
+
+  .mode-pill,
+  .hub-nav-tab,
+  .hw-pill,
+  .user-avatar-btn,
+  .hub-page .tactile-btn {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mini-cell,
+  .fish-drift-1,
+  .fish-drift-2,
+  .fish-drift-3,
+  .game-card {
+    animation: none;
+    transition: none;
+  }
+}
+

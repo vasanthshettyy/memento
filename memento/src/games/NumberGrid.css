@@ -1,0 +1,84 @@
+.ng-wrap {
+  display: grid;
+  gap: 16px;
+}
+
+.ng-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+.ng-target {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.ng-study-bar-wrap {
+  display: grid;
+  gap: 10px;
+}
+
+.ng-study-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.ng-study-fill {
+  height: 100%;
+  background: var(--accent-sky);
+  transition: width 80ms linear;
+}
+
+.ng-grid {
+  display: grid;
+  gap: 8px;
+}
+
+.ng-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.ng-grid--5 {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.ng-tile {
+  min-height: 48px;
+  padding: 8px 4px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.ng-tile.is-correct-flash {
+  background: rgba(0, 158, 115, 0.35);
+  border-color: var(--accent-green);
+}
+
+.ng-tile.is-error-flash {
+  background: rgba(213, 94, 0, 0.35);
+  border-color: var(--accent-vermilion);
+}
+
+.ng-tile.is-hidden-face {
+  color: transparent;
+}
+
+@media (max-width: 480px) {
+  .ng-grid {
+    gap: 6px;
+  }
+
+  .ng-tile {
+    min-height: 44px;
+    font-size: 0.9rem;
+  }
+}
+

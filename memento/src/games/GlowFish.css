@@ -1,0 +1,85 @@
+.gf-wrap {
+  display: grid;
+  gap: 14px;
+}
+
+.gf-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.gf-hud strong {
+  color: var(--text-primary);
+}
+
+.gf-stage {
+  position: relative;
+  width: 100%;
+  border-radius: 16px;
+  background: radial-gradient(circle at 50% 35%, rgba(0, 114, 178, 0.14), rgba(5, 7, 12, 0.96) 72%);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+  touch-action: manipulation;
+}
+
+.gf-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.gf-ambient-ripple {
+  animation: gf-ripple 5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.gf-stage.is-isolated .gf-ambient-ripple {
+  animation-play-state: paused;
+  opacity: 0.15;
+}
+
+@keyframes gf-ripple {
+  0%, 100% {
+    opacity: 0.25;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.gf-fish-group {
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out-quart), filter 120ms var(--ease-out-quart);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.gf-fish-group.is-lit {
+  transform: scale(1.24);
+  filter: drop-shadow(0 0 12px rgba(86, 180, 233, 0.95));
+}
+
+.gf-fish-group.is-correct {
+  transform: scale(1.18);
+  filter: drop-shadow(0 0 10px rgba(0, 158, 115, 0.95));
+}
+
+.gf-fish-group.is-error {
+  transform: scale(0.92);
+  filter: drop-shadow(0 0 10px rgba(213, 94, 0, 0.95));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gf-ambient-ripple,
+  .gf-fish-group {
+    animation: none;
+    transition: none;
+  }
+}
+
