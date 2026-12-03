@@ -1,11 +1,31 @@
 .game-page {
   min-height: 100vh;
   padding: 20px 18px 48px;
-  max-width: 860px;
+  max-width: 1180px;
   margin: 0 auto;
   display: grid;
   gap: 18px;
   align-content: start;
+}
+
+.game-page-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.game-page-analytics {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  transition: opacity 240ms ease, filter 240ms ease;
+}
+
+.game-page-analytics.is-dimmed {
+  opacity: 0.18;
+  pointer-events: none;
+  filter: grayscale(0.4);
 }
 
 .game-page-topbar {
@@ -44,6 +64,31 @@
   padding: 22px;
   display: grid;
   gap: 18px;
+}
+
+.game-analytics-tabs {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.game-analytics-tab {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.game-analytics-tab.is-active {
+  background: rgba(244, 244, 246, 0.1);
+  border-color: rgba(244, 244, 246, 0.28);
+  color: var(--text-primary);
 }
 
 .game-page-controls-row {
@@ -161,20 +206,6 @@
   gap: 14px;
 }
 
-@media (max-width: 760px) {
-  .game-page {
-    padding: 14px 10px 36px;
-  }
-
-  .game-page-card {
-    padding: 16px 14px;
-  }
-
-  .game-page-back {
-    min-height: 44px;
-  }
-}
-
 .lab-table-wrap {
   overflow-x: auto;
 }
@@ -199,6 +230,10 @@
   font-size: 0.78rem;
 }
 
+.lab-row-selected {
+  background: rgba(86, 180, 233, 0.12);
+}
+
 .status-badge {
   display: inline-block;
   padding: 2px 8px;
@@ -215,4 +250,41 @@
 .status-badge.is-invalid {
   background: rgba(213, 94, 0, 0.16);
   color: var(--accent-vermilion);
+}
+
+.game-pb-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+@media (max-width: 1023px) {
+  .game-page-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .game-analytics-tabs {
+    display: flex;
+  }
+
+  .analytics-section.is-mobile-hidden {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .game-page {
+    padding: 14px 10px 36px;
+  }
+
+  .game-page-card {
+    padding: 16px 14px;
+  }
+
+  .game-page-back,
+  .game-analytics-tab {
+    min-height: 44px;
+  }
 }

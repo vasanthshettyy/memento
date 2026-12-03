@@ -33,8 +33,9 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   const startRef = useRef(null);
   const pauseStartedRef = useRef(null);
   const pausedTotalRef = useRef(0);
+  const wasPausedRef = useRef(false);
   const lastTapRef = useRef(null);
-  const trialsRef = useRef([]);
+  const eventsRef = useRef([]);
   const errorsRef = useRef(0);
   const finishedRef = useRef(false);
 
@@ -43,6 +44,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
     startRef.current = now;
     lastTapRef.current = now;
     pausedTotalRef.current = 0;
+    eventsRef.current = [{ type: 'run_start', t: Math.round(now) }];
     setPhase('play');
   };
 
@@ -51,6 +53,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       const now = performance.now();
       startRef.current = now;
       lastTapRef.current = now;
+      eventsRef.current = [{ type: 'run_start', t: Math.round(now) }];
     }
   }, [phase]);
 
@@ -89,6 +92,9 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
           protocolVersion: 'ng-v1.0',
           seed,
           status: 'invalid_tab_blur',
+          paused: wasPausedRef.current,
+          tabBlurred: true,
+          events: eventsRef.current,
           metrics: {
             totalTimeMs: Math.round(
               performance.now() - (startRef.current || performance.now()) - pausedTotalRef.current
@@ -97,7 +103,6 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
             errors: errorsRef.current,
             noiseFlag: 'Tab Blur',
           },
-          trials: trialsRef.current,
         });
       }
     };
@@ -114,11 +119,13 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
     setStudyLeftMs(studyDuration);
     setNextTarget(1);
     setFlash({ num: null, type: null });
-    startRef.current = isRecall ? null : performance.now();
-    lastTapRef.current = startRef.current;
+    const now = isRecall ? null : performance.now();
+    startRef.current = now;
+    lastTapRef.current = now;
     pauseStartedRef.current = null;
     pausedTotalRef.current = 0;
-    trialsRef.current = [];
+    wasPausedRef.current = false;
+    eventsRef.current = now ? [{ type: 'run_start', t: Math.round(now) }] : [];
     errorsRef.current = 0;
     finishedRef.current = false;
   };
@@ -131,6 +138,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       }
       setPaused(false);
     } else {
+      wasPausedRef.current = true;
       pauseStartedRef.current = performance.now();
       setPaused(true);
     }
@@ -146,15 +154,14 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   const handleTilePress = (num) => ({ timestamp }) => {
     if (phase !== 'play' || paused || finishedRef.current) return;
 
-    const intervalMs = Math.round(timestamp - (lastTapRef.current || timestamp));
     const isCorrect = num === nextTarget;
 
-    trialsRef.current.push({
+    eventsRef.current.push({
+      type: 'tap',
+      t: Math.round(timestamp),
       target: nextTarget,
       tapped: num,
       correct: isCorrect,
-      timestamp: Math.round(timestamp),
-      intervalMs,
     });
 
     if (isCorrect) {
@@ -168,9 +175,9 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
         const totalTimeMs = Math.round(
           timestamp - (startRef.current || timestamp) - pausedTotalRef.current
         );
-        const correctTrials = trialsRef.current.filter((t) => t.correct);
-        const meanIntervalMs = correctTrials.length
-          ? Math.round(correctTrials.reduce((acc, t) => acc + t.intervalMs, 0) / correctTrials.length)
+        const taps = eventsRef.current.filter((e) => e.type === 'tap' && e.correct);
+        const meanIntervalMs = taps.length > 1
+          ? Math.round(totalTimeMs / taps.length)
           : 0;
         const noiseFlag = errorsRef.current === 0 ? 'Clean' : errorsRef.current <= 2 ? 'Moderate' : 'High';
 
@@ -180,13 +187,15 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
           protocolVersion: 'ng-v1.0',
           seed,
           status: 'completed',
+          paused: wasPausedRef.current,
+          tabBlurred: false,
+          events: eventsRef.current,
           metrics: {
             totalTimeMs,
             meanIntervalMs,
             errors: errorsRef.current,
             noiseFlag,
           },
-          trials: trialsRef.current,
         });
       } else {
         setNextTarget((t) => t + 1);

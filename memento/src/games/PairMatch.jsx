@@ -69,18 +69,24 @@ export function PairMatch({
   const flippedRef = useRef([]);
   const lockRef = useRef(false);
   const errorsRef = useRef(0);
-  const trialsRef = useRef([]);
+  const eventsRef = useRef([]);
   const finishedRef = useRef(false);
 
   useEffect(() => {
-    if (moves === 0 || finishedRef.current) return undefined;
+    const now = performance.now();
+    startRef.current = now;
+    eventsRef.current = [{ type: 'run_start', t: Math.round(now) }];
+  }, [seed]);
+
+  useEffect(() => {
+    if (finishedRef.current) return undefined;
     const id = setInterval(() => {
       if (startRef.current !== null) {
         setElapsedMs(performance.now() - startRef.current);
       }
     }, 100);
     return () => clearInterval(id);
-  }, [moves]);
+  }, [seed]);
 
   useEffect(() => {
     const onVis = () => {
@@ -92,13 +98,15 @@ export function PairMatch({
           protocolVersion: 'pm-v1.0',
           seed,
           status: 'invalid_tab_blur',
+          paused: false,
+          tabBlurred: true,
+          events: eventsRef.current,
           metrics: {
             totalTimeMs: Math.round(performance.now() - startRef.current),
             moves,
             errors: errorsRef.current,
             noiseFlag: 'Tab Blur',
           },
-          trials: trialsRef.current,
         });
       }
     };
@@ -116,7 +124,7 @@ export function PairMatch({
     startRef.current = null;
     lockRef.current = false;
     errorsRef.current = 0;
-    trialsRef.current = [];
+    eventsRef.current = [];
     finishedRef.current = false;
   };
 
@@ -126,6 +134,7 @@ export function PairMatch({
 
     if (startRef.current === null) {
       startRef.current = timestamp;
+      eventsRef.current.push({ type: 'run_start', t: Math.round(timestamp) });
     }
 
     const nextFlipped = [...flippedRef.current, card.index];
@@ -144,12 +153,12 @@ export function PairMatch({
     const firstCard = cards[nextFlipped[0]];
     const isMatch = firstCard.pairId === card.pairId;
 
-    trialsRef.current.push({
-      move: nextMoves,
+    eventsRef.current.push({
+      type: 'move',
+      t: Math.round(timestamp),
       firstPairId: firstCard.pairId,
       secondPairId: card.pairId,
       isMatch,
-      timestamp: Math.round(timestamp),
     });
 
     if (isMatch) {
@@ -173,6 +182,9 @@ export function PairMatch({
           protocolVersion: 'pm-v1.0',
           seed,
           status: 'completed',
+          paused: false,
+          tabBlurred: false,
+          events: eventsRef.current,
           metrics: {
             totalTimeMs,
             moves: nextMoves,
@@ -180,7 +192,6 @@ export function PairMatch({
             errors: errorsRef.current,
             noiseFlag,
           },
-          trials: trialsRef.current,
         });
       }
     } else {

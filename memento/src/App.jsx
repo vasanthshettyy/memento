@@ -139,9 +139,51 @@ export default function App() {
     }
   };
 
+  const handleSessionStart = useCallback(async ({ gameType, mode }) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/sessions/start`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          gameType,
+          mode,
+          deviceContext: getDeviceContext(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Could not start session.' };
+      }
+      return { ok: true, sessionId: data.sessionId };
+    } catch {
+      return { ok: false, error: 'Network error while starting session.' };
+    }
+  }, []);
+
   const handleSessionSaved = useCallback(
-    async (result) => {
+    async (result, activeSessionId = null) => {
       try {
+        const isRanked = result.gameType !== 'stroop_test';
+        if (isRanked && activeSessionId) {
+          const res = await fetch(`${API_BASE}/api/sessions/${activeSessionId}/finish`, {
+            method: 'POST',
+            credentials: 'include',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              paused: Boolean(result.paused),
+              tabBlurred: Boolean(result.tabBlurred),
+              events: result.events || [],
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return { ok: false, error: data.error || 'Could not save session to server.' };
+          }
+          loadSummary();
+          return { ok: true, data };
+        }
+
         const res = await fetch(`${API_BASE}/api/sessions`, {
           method: 'POST',
           credentials: 'include',
@@ -206,6 +248,7 @@ export default function App() {
             window.history.back();
           }
         }}
+        onSessionStart={handleSessionStart}
         onSessionSaved={handleSessionSaved}
       />
     );

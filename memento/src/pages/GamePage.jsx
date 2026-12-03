@@ -1,13 +1,24 @@
-import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, Play, RotateCcw, Trophy } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Play, RotateCcw, Square, Trophy } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { NumberGrid } from '../games/NumberGrid';
 import { GlowFish } from '../games/GlowFish';
 import { PairMatch } from '../games/PairMatch';
 import { StroopTest } from '../games/StroopTest';
+import { GameLeaderboard } from '../components/analytics/GameLeaderboard';
 import { GuestSyncBanner } from './AuthGate';
 import { getDeviceContext, subscribeDeviceContext } from '../utils/deviceTelemetry';
 import { API_BASE } from '../utils/api';
+import './GamePage.css';
+
+const GameTrendChart = lazy(() =>
+  import('../components/analytics/GameTrendChart').then((m) => ({ default: m.GameTrendChart }))
+);
+const CommunityDistributionChart = lazy(() =>
+  import('../components/analytics/CommunityDistributionChart').then((m) => ({
+    default: m.CommunityDistributionChart,
+  }))
+);
 import {
   FISH_MODE_OPTIONS,
   FISH_START_LENGTH_OPTIONS,
@@ -18,7 +29,7 @@ import {
 } from '../games/gameConfig';
 import './GamePage.css';
 
-export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSaved }) {
+export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionStart, onSessionSaved }) {
   const isGrid = initialConfig.gameType === 'number_grid';
   const isPair = initialConfig.gameType === 'pair_match';
   const isStroop = initialConfig.gameType === 'stroop_test';
@@ -32,11 +43,20 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
   const [startLength, setStartLength] = useState(initialConfig.startLength || 3);
 
   const [hasStarted, setHasStarted] = useState(false);
+  const [starting, setStarting] = useState(false);
   const [runKey, setRunKey] = useState(0);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [analyticsTab, setAnalyticsTab] = useState('history');
+  const [showAllHistory, setShowAllHistory] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState(null);
+  const [boardInputType, setBoardInputType] = useState(() =>
+    getDeviceContext().inputType === 'touch' ? 'touch' : 'mouse'
+  );
   const [latestResult, setLatestResult] = useState(null);
   const [saveWarning, setSaveWarning] = useState('');
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
+  const activeSessionIdRef = useRef(null);
 
   const [inputType, setInputType] = useState(() => getDeviceContext().inputType);
   const viewportWidth = getDeviceContext().viewportWidth;
@@ -60,23 +80,68 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
     loadHistory();
   }, [loadHistory]);
 
+  const currentModeStr = isGrid
+    ? `${mode}_${size}`
+    : isPair
+      ? `${theme}_${board}`
+      : isStroop
+        ? `${mode}_${size}`
+        : `corsi_${mode}`;
+
+  const beginRun = useCallback(async () => {
+    setLatestResult(null);
+    setSaveWarning('');
+    if (!isStroop && onSessionStart) {
+      setStarting(true);
+      const startRes = await onSessionStart({
+        gameType: initialConfig.gameType,
+        mode: currentModeStr,
+      });
+      setStarting(false);
+      if (!startRes?.ok) {
+        setSaveWarning(startRes?.error || 'Could not start server session.');
+        return;
+      }
+      activeSessionIdRef.current = startRes.sessionId;
+    } else {
+      activeSessionIdRef.current = null;
+    }
+    setHasStarted(true);
+    setRunKey((k) => k + 1);
+  }, [isStroop, onSessionStart, initialConfig.gameType, currentModeStr]);
+
   const handleComplete = useCallback(
     async (result) => {
       setLatestResult(result);
       setSaveWarning('');
-      const saveRes = await onSessionSaved?.(result);
+      const sessionId = activeSessionIdRef.current;
+      activeSessionIdRef.current = null;
+      const saveRes = await onSessionSaved?.(result, sessionId);
       if (saveRes && !saveRes.ok) {
         setSaveWarning(saveRes.error || 'Could not save session to server.');
+      } else if (saveRes?.data?.metrics) {
+        setLatestResult((prev) => ({
+          ...prev,
+          status: saveRes.data.status,
+          validity: saveRes.data.validity,
+          metrics: saveRes.data.metrics,
+        }));
       }
       loadHistory();
+      setRefreshKey((k) => k + 1);
     },
     [onSessionSaved, loadHistory]
   );
 
   const resetRun = (autoStart = false) => {
+    if (autoStart) {
+      beginRun();
+      return;
+    }
+    activeSessionIdRef.current = null;
     setLatestResult(null);
     setSaveWarning('');
-    setHasStarted(autoStart);
+    setHasStarted(false);
     setRunKey((k) => k + 1);
   };
 
@@ -104,6 +169,14 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
           ? `Best Span: ${fishBest}`
           : 'Best Span: —';
 
+  const isTrialActive = hasStarted && !latestResult;
+  const modeHistory = history.filter((s) => s.mode === currentModeStr);
+  const inputFilteredHistory = modeHistory.filter(
+    (s) => s.deviceContext?.inputType === boardInputType
+  );
+  const trendSessions = inputFilteredHistory.length > 0 ? inputFilteredHistory : modeHistory;
+  const visibleHistory = showAllHistory ? modeHistory.slice(0, 20) : modeHistory.slice(0, 5);
+
   return (
     <div className="game-page">
       <div className="game-page-topbar">
@@ -113,7 +186,8 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
         </button>
       </div>
 
-      <section className="liquid-glass game-page-card">
+      <div className="game-page-layout">
+        <section className="liquid-glass game-page-card">
         <div>
           <h1 style={{ margin: '0 0 4px', fontSize: '1.35rem', fontWeight: 700 }}>
             {isGrid ? 'Number Grid' : isPair ? 'Pair Match' : isStroop ? 'Stroop Test' : 'Glow Fish'}
@@ -272,7 +346,12 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
                 <div>
                   <strong style={{ fontSize: '1.05rem' }}>
-                    {latestResult.status === 'invalid_tab_blur' ? 'Run Not Completed (Tab Blur)' : 'Latest Result'}
+                    {latestResult.status === 'invalid_tab_blur' ||
+                    latestResult.validity?.reasons?.includes('tab_blur')
+                      ? 'Unranked (Tab Switch)'
+                      : latestResult.validity?.reasons?.includes('paused')
+                        ? 'Unranked (Paused)'
+                        : 'Latest Result'}
                   </strong>
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '2px' }}>
                     {latestResult.mode}
@@ -454,92 +533,202 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
                 </div>
                 <TactileButton
                   variant="primary"
-                  onPress={() => setHasStarted(true)}
+                  disabled={starting}
+                  onPress={beginRun}
                   className="game-start-btn"
                 >
                   <Play size={16} />
-                  Start Game
+                  {starting ? 'Starting...' : 'Start Game'}
+                </TactileButton>
+                {saveWarning && (
+                  <p style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.84rem' }}>
+                    {saveWarning}
+                  </p>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gap: '16px' }}>
+              {isGrid ? (
+                <NumberGrid
+                  key={`ng-${mode}-${size}-${runKey}`}
+                  mode={mode}
+                  size={size}
+                  onComplete={handleComplete}
+                />
+              ) : isPair ? (
+                <PairMatch
+                  key={`pm-${theme}-${board}-${runKey}`}
+                  theme={theme}
+                  board={board}
+                  bestTimeMs={pairBest}
+                  onComplete={handleComplete}
+                />
+              ) : isStroop ? (
+                <StroopTest
+                  key={`st-${mode}-${size}-${runKey}`}
+                  mode={mode}
+                  size={size}
+                  onComplete={handleComplete}
+                />
+              ) : (
+                <GlowFish
+                  key={`gf-${mode}-${startLength}-${runKey}`}
+                  mode={mode}
+                  startLength={startLength}
+                  onComplete={handleComplete}
+                />
+              )}
+
+              <div style={{ display: 'flex', justifyContent: 'center' }}>
+                <TactileButton
+                  variant="glass"
+                  onPress={() => resetRun(false)}
+                  style={{ minHeight: '44px', padding: '10px 20px', fontSize: '0.88rem' }}
+                >
+                  <Square size={14} />
+                  Stop Playing
                 </TactileButton>
               </div>
             </div>
-          ) : isGrid ? (
-            <NumberGrid
-              key={`ng-${mode}-${size}-${runKey}`}
-              mode={mode}
-              size={size}
-              onComplete={handleComplete}
-            />
-          ) : isPair ? (
-            <PairMatch
-              key={`pm-${theme}-${board}-${runKey}`}
-              theme={theme}
-              board={board}
-              bestTimeMs={pairBest}
-              onComplete={handleComplete}
-            />
-          ) : isStroop ? (
-            <StroopTest
-              key={`st-${mode}-${size}-${runKey}`}
-              mode={mode}
-              size={size}
-              onComplete={handleComplete}
-            />
-          ) : (
-            <GlowFish
-              key={`gf-${mode}-${startLength}-${runKey}`}
-              mode={mode}
-              startLength={startLength}
-              onComplete={handleComplete}
-            />
           )}
         </div>
       </section>
 
-      <section className="liquid-glass game-page-card">
-        <h2 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 600 }}>Recent History</h2>
-        <div className="lab-table-wrap">
-          <table className="lab-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Mode</th>
-                <th>Input</th>
-                <th>Result</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {history.slice(0, 10).map((s) => {
-                const isValid = s.status === 'completed';
-                const resultText =
-                  isGrid || isPair || isStroop
-                    ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
-                    : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
-                return (
-                  <tr key={s._id}>
-                    <td>{new Date(s.createdAt).toLocaleDateString()}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{s.mode}</td>
-                    <td>{s.deviceContext?.inputType || 'unknown'}</td>
-                    <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
-                    <td>
-                      <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
-                        {isValid ? 'Completed' : 'Not completed'}
-                      </span>
+      <aside className={`game-page-analytics ${isTrialActive ? 'is-dimmed' : ''}`}>
+        <div className="liquid-glass game-pb-strip">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.88rem', color: 'var(--text-muted)' }}>
+            <Trophy size={16} style={{ color: 'var(--accent-amber)' }} />
+            <span>{bestLabel}</span>
+          </div>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.78rem', color: 'var(--text-subtle)' }}>
+            {currentModeStr}
+          </span>
+        </div>
+
+        <div className="game-analytics-tabs" role="tablist" aria-label="Game analytics">
+          {[
+            { id: 'history', label: 'History' },
+            { id: 'trends', label: 'Trends' },
+            { id: 'distribution', label: 'Distribution' },
+            { id: 'board', label: 'Board' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={analyticsTab === tab.id}
+              className={`game-analytics-tab ${analyticsTab === tab.id ? 'is-active' : ''}`}
+              onClick={() => setAnalyticsTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {/* 1. Compact History Card (strictly filtered to currentModeStr) */}
+        <section className={`liquid-glass game-page-card analytics-section ${analyticsTab !== 'history' ? 'is-mobile-hidden' : ''}`}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <h2 style={{ margin: 0, fontSize: '0.92rem', fontWeight: 600 }}>Recent History</h2>
+            {modeHistory.length > 5 && (
+              <button
+                type="button"
+                className="an-pill"
+                onClick={() => setShowAllHistory((v) => !v)}
+              >
+                {showAllHistory ? 'Show less' : `Show all (${modeHistory.length})`}
+              </button>
+            )}
+          </div>
+          <div className="lab-table-wrap">
+            <table className="lab-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Input</th>
+                  <th>Result</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleHistory.map((s) => {
+                  const isValid = s.status === 'completed';
+                  const resultText =
+                    isGrid || isPair || isStroop
+                      ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
+                      : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
+                  return (
+                    <tr
+                      key={s._id}
+                      className={selectedSessionId === s._id ? 'lab-row-selected' : ''}
+                    >
+                      <td>{new Date(s.createdAt).toLocaleDateString()}</td>
+                      <td>{s.deviceContext?.inputType || 'unknown'}</td>
+                      <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
+                      <td>
+                        <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
+                          {isValid ? 'Completed' : 'Not completed'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+                {!loadingHistory && modeHistory.length === 0 && (
+                  <tr>
+                    <td colSpan={4} style={{ color: 'var(--text-muted)' }}>
+                      No runs recorded for {currentModeStr} yet.
                     </td>
                   </tr>
-                );
-              })}
-              {!loadingHistory && history.length === 0 && (
-                <tr>
-                  <td colSpan={5} style={{ color: 'var(--text-muted)' }}>
-                    No runs recorded yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* 2. Attempt Trend Chart */}
+        <section className={`liquid-glass game-page-card analytics-section ${analyticsTab !== 'trends' ? 'is-mobile-hidden' : ''}`}>
+          <Suspense fallback={<div className="an-empty">Loading chart...</div>}>
+            <GameTrendChart
+              gameType={initialConfig.gameType}
+              sessions={trendSessions}
+              onSelectSession={(sid) => {
+                setSelectedSessionId(sid);
+                setShowAllHistory(true);
+                setAnalyticsTab('history');
+              }}
+            />
+          </Suspense>
+        </section>
+
+        {/* 3. Community Distribution Chart */}
+        <section className={`liquid-glass game-page-card analytics-section ${analyticsTab !== 'distribution' ? 'is-mobile-hidden' : ''}`}>
+          <Suspense fallback={<div className="an-empty">Loading distribution...</div>}>
+            <CommunityDistributionChart
+              gameType={initialConfig.gameType}
+              mode={currentModeStr}
+              inputType={boardInputType}
+              refreshKey={refreshKey}
+            />
+          </Suspense>
+        </section>
+
+        {/* 4. Top 10 Leaderboard */}
+        <section className={`liquid-glass game-page-card analytics-section ${analyticsTab !== 'board' ? 'is-mobile-hidden' : ''}`}>
+          <GameLeaderboard
+            gameType={initialConfig.gameType}
+            mode={currentModeStr}
+            inputType={boardInputType}
+            onInputTypeChange={setBoardInputType}
+            limit={10}
+            refreshKey={refreshKey}
+            isGuest={isGuest}
+            onPromptSignIn={() => {
+              window.location.href = `${API_BASE}/api/auth/google`;
+            }}
+          />
+        </section>
+      </aside>
+      </div>
     </div>
   );
 }
