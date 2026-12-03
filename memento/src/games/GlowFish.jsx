@@ -45,10 +45,12 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
   const [baseSeed] = useState(() => Math.floor(Math.random() * 2147483647));
   const [roundIdx, setRoundIdx] = useState(0);
   const [length, setLength] = useState(startLength);
+  const [trialInLevel, setTrialInLevel] = useState(1);
   const [strikes, setStrikes] = useState(0);
   const [phase, setPhase] = useState('show'); // 'show' | 'input' | 'between'
   const [litFish, setLitFish] = useState(null);
   const [tappedCount, setTappedCount] = useState(0);
+  const [betweenMsg, setBetweenMsg] = useState('Nice — next round');
   const [tapFeedback, setTapFeedback] = useState({ id: null, type: null });
 
   const fishLayout = useMemo(() => generateFishLayout(baseSeed + roundIdx * 31), [baseSeed, roundIdx]);
@@ -62,6 +64,7 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
   const lastTapTimeRef = useRef(null);
   const maxSpanRef = useRef(0);
   const trialsRef = useRef([]);
+  const eventsRef = useRef([]);
   const finishedRef = useRef(false);
 
   const finishRun = useCallback(
@@ -92,16 +95,18 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
       onComplete?.({
         gameType: 'glow_fish',
         mode: `corsi_${mode}`,
-        protocolVersion: 'gf-v1.0',
+        protocolVersion: 'gf-v1.1',
         seed: baseSeed,
         status,
+        paused: false,
+        tabBlurred: status === 'invalid_tab_blur',
+        events: eventsRef.current,
         metrics: {
           maxReliableSpan: maxSpanRef.current,
           meanInterTapMs,
           meanSpatialErrorPx,
           noiseFlag,
         },
-        trials: trialsRef.current,
       });
     },
     [baseSeed, mode, onComplete]
@@ -191,6 +196,16 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
       isCorrect,
       spatialErrorPx,
     });
+    eventsRef.current.push({
+      type: 'tap',
+      t: Math.round(now),
+      round: currentRound.round,
+      length,
+      expectedFishId,
+      tappedFishId: fishId,
+      isCorrect,
+      spatialErrorPx,
+    });
 
     if (isCorrect) {
       soundEngine.playNote(fishId);
@@ -199,22 +214,40 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
 
       if (idx + 1 === expectedOrder.length) {
         currentRound.passed = true;
+        eventsRef.current.push({
+          type: 'round_end',
+          t: Math.round(now),
+          round: currentRound.round,
+          length,
+          passed: true,
+        });
         maxSpanRef.current = Math.max(maxSpanRef.current, length);
         soundEngine.playChord();
         setTappedCount(length);
 
-        if (length >= 9) {
-          finishRun('completed');
-          return;
+        if (trialInLevel >= 3) {
+          if (length >= 9) {
+            finishRun('completed');
+            return;
+          }
+          setBetweenMsg(`Level cleared — moving to ${length + 1} fish`);
+          setPhase('between');
+          setTimeout(() => {
+            setLength((l) => l + 1);
+            setTrialInLevel(1);
+            setStrikes(0);
+            setRoundIdx((r) => r + 1);
+            setPhase('show');
+          }, 750);
+        } else {
+          setBetweenMsg(`Nice — round ${trialInLevel + 1}/3 at ${length} fish`);
+          setPhase('between');
+          setTimeout(() => {
+            setTrialInLevel((t) => t + 1);
+            setRoundIdx((r) => r + 1);
+            setPhase('show');
+          }, 700);
         }
-
-        setPhase('between');
-        setTimeout(() => {
-          setLength((l) => l + 1);
-          setStrikes(0);
-          setRoundIdx((r) => r + 1);
-          setPhase('show');
-        }, 700);
       } else {
         inputIndexRef.current += 1;
         setTappedCount(idx + 1);
@@ -224,16 +257,26 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
       setTapFeedback({ id: fishId, type: 'error' });
       setTimeout(() => setTapFeedback({ id: null, type: null }), 220);
 
+      eventsRef.current.push({
+        type: 'round_end',
+        t: Math.round(now),
+        round: currentRound.round,
+        length,
+        passed: false,
+      });
+
       const nextStrikes = strikes + 1;
-      if (nextStrikes >= 2) {
+      if (nextStrikes >= 3) {
         finishRun(maxSpanRef.current > 0 ? 'completed' : 'aborted');
       } else {
+        const left = 3 - nextStrikes;
+        setBetweenMsg(`Try again — ${left} ${left === 1 ? 'chance' : 'chances'} left at span ${length}`);
         setStrikes(nextStrikes);
         setPhase('between');
         setTimeout(() => {
           setRoundIdx((r) => r + 1);
           setPhase('show');
-        }, 700);
+        }, 850);
       }
     }
   };
@@ -244,9 +287,9 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
     <div className="gf-wrap">
       <div className="gf-hud">
         <span>
-          Span: <strong>{length}</strong> · {mode === 'reverse' ? 'Reverse' : 'Forward'}
+          Span: <strong>{length}</strong> · Round <strong>{trialInLevel}/3</strong> · {mode === 'reverse' ? 'Reverse' : 'Forward'}
         </span>
-        <span>Strikes: <strong>{strikes}/2</strong></span>
+        <span>Strikes: <strong>{strikes}/3</strong></span>
       </div>
 
       <div
@@ -259,11 +302,37 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
         {phase === 'show'
           ? 'Watch the sequence'
           : phase === 'input'
-            ? `Your turn — tap ${tappedCount + 1} of ${length}`
-            : 'Nice — next round'}
+            ? `Your turn — ${tappedCount}/${length}`
+            : betweenMsg}
       </div>
 
       <div className={`gf-stage ${isIsolated ? 'is-isolated' : ''}`}>
+        <div className="gf-backdrop" aria-hidden="true">
+          <div className="gf-ray gf-ray--1" />
+          <div className="gf-ray gf-ray--2" />
+          <div className="gf-ray gf-ray--3" />
+          {[
+            { left: '14%', size: 4, dur: '9s', delay: '-2s' },
+            { left: '28%', size: 3, dur: '11s', delay: '-6s' },
+            { left: '43%', size: 5, dur: '8.5s', delay: '-1s' },
+            { left: '58%', size: 4, dur: '10.5s', delay: '-4s' },
+            { left: '72%', size: 6, dur: '9.5s', delay: '-7s' },
+            { left: '86%', size: 3, dur: '12s', delay: '-3s' },
+          ].map((b, i) => (
+            <span
+              key={i}
+              className="gf-bubble"
+              style={{
+                left: b.left,
+                width: `${b.size}px`,
+                height: `${b.size}px`,
+                '--bdur': b.dur,
+                '--bdelay': b.delay,
+              }}
+            />
+          ))}
+        </div>
+
         <svg viewBox="0 0 480 340" className="gf-svg" role="group" aria-label="Glow Fish underwater stage">
           <defs>
             <radialGradient id="gfGlow" cx="50%" cy="50%" r="50%">
@@ -272,16 +341,16 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
             </radialGradient>
           </defs>
 
-          {/* Subtle seabed & kelp silhouettes */}
+          {/* Minimal seafloor & kelp silhouettes (bottom 14%) */}
           <path
-            d="M0 322 Q120 306 240 318 T480 314 L480 340 L0 340 Z"
-            fill="rgba(255,255,255,0.025)"
+            d="M0 318 Q120 302 240 314 T480 310 L480 340 L0 340 Z"
+            fill="#040a11"
           />
           <g className="gf-ambient">
-            <path d="M28 338 Q20 295 32 260 Q40 295 36 338" fill="rgba(0,158,115,0.14)" className="gf-kelp" />
-            <path d="M446 338 Q454 288 442 252 Q434 292 438 338" fill="rgba(86,180,233,0.12)" className="gf-kelp" />
-            <circle cx="130" cy="95" r="44" stroke="rgba(86,180,233,0.08)" strokeWidth="1" fill="none" />
-            <circle cx="350" cy="220" r="52" stroke="rgba(0,158,115,0.08)" strokeWidth="1" fill="none" />
+            <path d="M26 338 Q18 296 30 264 Q38 298 34 338" fill="rgba(14, 42, 56, 0.45)" className="gf-kelp" />
+            <path d="M62 338 Q56 308 66 282 Q72 308 68 338" fill="rgba(14, 42, 56, 0.35)" className="gf-kelp" />
+            <path d="M418 338 Q424 304 414 278 Q408 306 412 338" fill="rgba(14, 42, 56, 0.35)" className="gf-kelp" />
+            <path d="M448 338 Q456 292 444 258 Q436 294 440 338" fill="rgba(14, 42, 56, 0.45)" className="gf-kelp" />
           </g>
 
           {fishLayout.map((fish) => {

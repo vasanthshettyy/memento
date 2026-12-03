@@ -55,18 +55,73 @@
   position: relative;
   width: 100%;
   border-radius: 16px;
-  background: radial-gradient(ellipse 80% 60% at 50% 25%, rgba(0, 114, 178, 0.2), #040812 75%);
+  background: linear-gradient(180deg, #081826 0%, #050e17 55%, #03070d 100%);
   border: 1px solid var(--border-subtle);
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55);
   overflow: hidden;
   touch-action: manipulation;
 }
 
 .gf-svg {
+  position: relative;
+  z-index: 2;
   display: block;
   width: 100%;
   height: auto;
   max-height: 60vh;
   user-select: none;
+}
+
+.gf-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.gf-ray {
+  position: absolute;
+  top: -20%;
+  width: 90px;
+  height: 130%;
+  background: linear-gradient(180deg, rgba(86, 180, 233, 0.05) 0%, transparent 78%);
+  transform: rotate(-18deg);
+  animation: gf-ray-drift 10s ease-in-out infinite alternate;
+}
+
+.gf-ray--1 { left: 12%; }
+.gf-ray--2 { left: 46%; width: 110px; animation-delay: -3.5s; }
+.gf-ray--3 { left: 76%; width: 70px; animation-delay: -6.5s; }
+
+@keyframes gf-ray-drift {
+  0% { transform: rotate(-18deg) translate3d(-10px, 0, 0); }
+  100% { transform: rotate(-16deg) translate3d(14px, 0, 0); }
+}
+
+.gf-bubble {
+  position: absolute;
+  bottom: -10px;
+  border-radius: 50%;
+  background: rgba(244, 244, 246, 0.14);
+  animation: gf-bubble-rise var(--bdur, 9s) linear infinite;
+  animation-delay: var(--bdelay, 0s);
+}
+
+@keyframes gf-bubble-rise {
+  0% { transform: translate3d(0, 0, 0); opacity: 0; }
+  15% { opacity: 0.14; }
+  85% { opacity: 0.14; }
+  100% { transform: translate3d(6px, -320px, 0); opacity: 0; }
+}
+
+.gf-stage.is-isolated .gf-ray {
+  opacity: 0.45;
+  animation-play-state: paused;
+}
+
+.gf-stage.is-isolated .gf-bubble {
+  animation-play-state: paused;
 }
 
 .gf-ambient {
@@ -135,6 +190,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .gf-kelp,
+  .gf-ray,
+  .gf-bubble,
   .gf-fish-group {
     animation: none;
     transition: none;
