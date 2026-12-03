@@ -22,9 +22,9 @@ router.get('/', async (req, res) => {
         groups[key] = { gameType: s.gameType, mode: s.mode, values: [] };
       }
       const val =
-        s.gameType === 'number_grid'
-          ? s.metrics?.totalTimeMs
-          : s.metrics?.maxReliableSpan;
+        s.gameType === 'glow_fish'
+          ? s.metrics?.maxReliableSpan
+          : s.metrics?.totalTimeMs;
       if (typeof val === 'number') {
         groups[key].values.push(val);
       }

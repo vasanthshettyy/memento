@@ -16,6 +16,7 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 const MODES_BY_GAME = {
   number_grid: ['schulte_15', 'schulte_25', 'schulte_40', 'schulte_50', 'recall_15', 'recall_25', 'recall_40', 'recall_50'],
   glow_fish: ['corsi_forward', 'corsi_reverse'],
+  pair_match: ['shapes_4x3', 'shapes_4x4', 'shapes_6x4', 'numbers_4x4', 'letters_4x4'],
 };
 
 export function LabLog() {
@@ -59,9 +60,9 @@ export function LabLog() {
 
     const points = valid.map((s, idx) => {
       const score =
-        gameType === 'number_grid'
-          ? Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2))
-          : s.metrics?.maxReliableSpan || 0;
+        gameType === 'glow_fish'
+          ? s.metrics?.maxReliableSpan || 0
+          : Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2));
       return {
         run: `#${idx + 1}`,
         score,
@@ -102,6 +103,7 @@ export function LabLog() {
         >
           <option value="number_grid">Number Grid</option>
           <option value="glow_fish">Glow Fish</option>
+          <option value="pair_match">Pair Match</option>
         </select>
 
         <select
@@ -168,7 +170,7 @@ export function LabLog() {
               <Line
                 type="monotone"
                 dataKey="score"
-                name={gameType === 'number_grid' ? 'Time (s)' : 'Max Span'}
+                name={gameType === 'glow_fish' ? 'Max Span' : 'Time (s)'}
                 stroke="#56b4e9"
                 strokeWidth={2}
                 dot={{ r: 3.5, fill: '#56b4e9' }}
@@ -193,9 +195,9 @@ export function LabLog() {
             {sessions.slice(0, 15).map((s) => {
               const isValid = s.status === 'completed';
               const resultText =
-                s.gameType === 'number_grid'
-                  ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
-                  : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
+                s.gameType === 'glow_fish'
+                  ? `Span ${s.metrics?.maxReliableSpan ?? 0}`
+                  : `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`;
               return (
                 <tr key={s._id}>
                   <td>{new Date(s.createdAt).toLocaleDateString()}</td>
@@ -204,7 +206,7 @@ export function LabLog() {
                   <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
                   <td>
                     <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
-                      {isValid ? 'Valid' : s.status}
+                      {isValid ? 'Completed' : 'Not completed'}
                     </span>
                   </td>
                 </tr>

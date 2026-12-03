@@ -1,0 +1,138 @@
+.pm-wrap {
+  display: grid;
+  gap: 16px;
+}
+
+.pm-topbar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pm-subtitle {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.pm-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pm-action-btn {
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  border-radius: 9px;
+}
+
+.pm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.pm-chip strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-settings-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.pm-grid {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  max-width: min(440px, 100%);
+  margin: 6px auto 0;
+}
+
+.pm-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pm-grid--6 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.pm-card-outer {
+  aspect-ratio: 1 / 1;
+  padding: 5px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(255, 255, 255, 0.015);
+  display: flex;
+}
+
+.pm-card-btn {
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 12px;
+  background: #1b1d22;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  color: var(--text-subtle);
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.pm-card-btn.is-flipped {
+  background: #23262e;
+  border-color: rgba(244, 244, 246, 0.28);
+  color: #f4f4f6;
+}
+
+.pm-card-btn.is-matched {
+  background: rgba(0, 158, 115, 0.18);
+  border-color: var(--accent-green);
+  color: #f4f4f6;
+}
+
+@media (max-width: 480px) {
+  .pm-grid {
+    gap: 6px;
+  }
+
+  .pm-card-outer {
+    padding: 3px;
+    border-radius: 12px;
+  }
+
+  .pm-card-btn {
+    border-radius: 9px;
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-height: 760px) {
+  .pm-grid {
+    max-width: min(380px, 100%);
+  }
+}
+

@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const sessionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   guestId: { type: String, index: true },
-  gameType: { type: String, enum: ['number_grid', 'glow_fish'], required: true },
+  gameType: { type: String, enum: ['number_grid', 'glow_fish', 'pair_match'], required: true },
   mode: { type: String, required: true },
   protocolVersion: { type: String, default: 'v1.0' },
   deviceContext: {

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Clock, Pause, Play, RotateCcw } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { soundEngine } from '../audio/soundEngine';
 import { shuffleWithSeed } from '../utils/seededRandom';
@@ -12,7 +13,7 @@ const STUDY_MS = {
 };
 
 export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
-  const [seed] = useState(() => Math.floor(Math.random() * 2147483647));
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2147483647));
   const tiles = useMemo(
     () => shuffleWithSeed(Array.from({ length: size }, (_, i) => i + 1), seed),
     [size, seed]
@@ -22,12 +23,15 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   const studyDuration = STUDY_MS[size] || 6000;
 
   const [phase, setPhase] = useState(isRecall ? 'study' : 'play');
+  const [paused, setPaused] = useState(false);
+  const [elapsedMs, setElapsedMs] = useState(0);
   const [studyLeftMs, setStudyLeftMs] = useState(studyDuration);
   const [nextTarget, setNextTarget] = useState(1);
-  const [errors, setErrors] = useState(0);
   const [flash, setFlash] = useState({ num: null, type: null });
 
   const startRef = useRef(null);
+  const pauseStartedRef = useRef(null);
+  const pausedTotalRef = useRef(0);
   const lastTapRef = useRef(null);
   const trialsRef = useRef([]);
   const errorsRef = useRef(0);
@@ -37,6 +41,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
     const now = performance.now();
     startRef.current = now;
     lastTapRef.current = now;
+    pausedTotalRef.current = 0;
     setPhase('play');
   };
 
@@ -49,11 +54,21 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   }, [phase]);
 
   useEffect(() => {
-    if (phase !== 'study') return undefined;
-    const startedAt = performance.now();
+    if (phase !== 'play' || paused) return undefined;
     const id = setInterval(() => {
-      const elapsed = performance.now() - startedAt;
-      const left = Math.max(0, studyDuration - elapsed);
+      if (startRef.current !== null) {
+        setElapsedMs(Math.max(0, performance.now() - startRef.current - pausedTotalRef.current));
+      }
+    }, 100);
+    return () => clearInterval(id);
+  }, [phase, paused]);
+
+  useEffect(() => {
+    if (phase !== 'study' || paused) return undefined;
+    const startedAt = performance.now();
+    const initialLeft = studyLeftMs;
+    const id = setInterval(() => {
+      const left = Math.max(0, initialLeft - (performance.now() - startedAt));
       setStudyLeftMs(left);
       if (left <= 0) {
         clearInterval(id);
@@ -61,11 +76,11 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       }
     }, 60);
     return () => clearInterval(id);
-  }, [phase, studyDuration]);
+  }, [phase, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handleVisibility = () => {
-      if (document.hidden && phase === 'play' && !finishedRef.current) {
+      if (document.hidden && phase === 'play' && !paused && !finishedRef.current) {
         finishedRef.current = true;
         onComplete?.({
           gameType: 'number_grid',
@@ -74,7 +89,9 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
           seed,
           status: 'invalid_tab_blur',
           metrics: {
-            totalTimeMs: Math.round(performance.now() - (startRef.current || performance.now())),
+            totalTimeMs: Math.round(
+              performance.now() - (startRef.current || performance.now()) - pausedTotalRef.current
+            ),
             meanIntervalMs: 0,
             errors: errorsRef.current,
             noiseFlag: 'Tab Blur',
@@ -85,7 +102,37 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
     };
     document.addEventListener('visibilitychange', handleVisibility);
     return () => document.removeEventListener('visibilitychange', handleVisibility);
-  }, [mode, size, seed, phase, onComplete]);
+  }, [mode, size, seed, phase, paused, onComplete]);
+
+  const handleRestart = () => {
+    setSeed(Math.floor(Math.random() * 2147483647));
+    setPhase(isRecall ? 'study' : 'play');
+    setPaused(false);
+    setElapsedMs(0);
+    setStudyLeftMs(studyDuration);
+    setNextTarget(1);
+    setFlash({ num: null, type: null });
+    startRef.current = isRecall ? null : performance.now();
+    lastTapRef.current = startRef.current;
+    pauseStartedRef.current = null;
+    pausedTotalRef.current = 0;
+    trialsRef.current = [];
+    errorsRef.current = 0;
+    finishedRef.current = false;
+  };
+
+  const handleTogglePause = () => {
+    if (paused) {
+      if (pauseStartedRef.current !== null) {
+        pausedTotalRef.current += performance.now() - pauseStartedRef.current;
+        pauseStartedRef.current = null;
+      }
+      setPaused(false);
+    } else {
+      pauseStartedRef.current = performance.now();
+      setPaused(true);
+    }
+  };
 
   const triggerFlash = (num, type) => {
     setFlash({ num, type });
@@ -95,7 +142,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   };
 
   const handleTilePress = (num) => ({ timestamp }) => {
-    if (phase !== 'play' || finishedRef.current) return;
+    if (phase !== 'play' || paused || finishedRef.current) return;
 
     const intervalMs = Math.round(timestamp - (lastTapRef.current || timestamp));
     const isCorrect = num === nextTarget;
@@ -116,7 +163,9 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       if (nextTarget === size) {
         finishedRef.current = true;
         soundEngine.playChord();
-        const totalTimeMs = Math.round(timestamp - (startRef.current || timestamp));
+        const totalTimeMs = Math.round(
+          timestamp - (startRef.current || timestamp) - pausedTotalRef.current
+        );
         const correctTrials = trialsRef.current.filter((t) => t.correct);
         const meanIntervalMs = correctTrials.length
           ? Math.round(correctTrials.reduce((acc, t) => acc + t.intervalMs, 0) / correctTrials.length)
@@ -142,7 +191,6 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       }
     } else {
       errorsRef.current += 1;
-      setErrors(errorsRef.current);
       soundEngine.playError();
       triggerFlash(num, 'error');
     }
@@ -154,10 +202,13 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   return (
     <div className="ng-wrap">
       <div className="ng-hud">
-        <span>
-          Next: <strong className="ng-target">{nextTarget}</strong> / {size}
+        <span className="ng-timer">
+          <Clock size={15} />
+          <span>{(elapsedMs / 1000).toFixed(1)}s</span>
         </span>
-        <span>Errors: {errors}</span>
+        <span>
+          Find number: <strong className="ng-target">{nextTarget}</strong>
+        </span>
       </div>
 
       {phase === 'study' && (
@@ -180,28 +231,47 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
         </div>
       )}
 
-      <div className={`ng-grid ${colsClass}`}>
-        {tiles.map((num) => {
-          const isRevealed = !isRecall || phase === 'study' || num < nextTarget;
-          const flashClass =
-            flash.num === num
-              ? flash.type === 'correct'
-                ? 'is-correct-flash'
-                : 'is-error-flash'
-              : '';
+      <div className="ng-grid-shell">
+        <div className={`ng-grid ${colsClass}`}>
+          {tiles.map((num) => {
+            const isRevealed = !paused && (!isRecall || phase === 'study' || num < nextTarget);
+            const flashClass =
+              flash.num === num
+                ? flash.type === 'correct'
+                  ? 'is-correct-flash'
+                  : 'is-error-flash'
+                : '';
 
-          return (
-            <TactileButton
-              key={num}
-              variant="tile"
-              onPress={handleTilePress(num)}
-              className={`ng-tile ${!isRevealed ? 'is-hidden-face' : ''} ${flashClass}`.trim()}
-              aria-label={isRevealed ? `Number ${num}` : 'Hidden tile'}
-            >
-              {isRevealed ? num : '•'}
-            </TactileButton>
-          );
-        })}
+            return (
+              <TactileButton
+                key={num}
+                variant="tile"
+                onPress={handleTilePress(num)}
+                className={`ng-tile ${!isRevealed ? 'is-hidden-face' : ''} ${flashClass}`.trim()}
+                aria-label={isRevealed ? `Number ${num}` : 'Hidden tile'}
+              >
+                {isRevealed ? num : '•'}
+              </TactileButton>
+            );
+          })}
+        </div>
+
+        {paused && (
+          <div className="ng-paused-overlay">
+            Paused
+          </div>
+        )}
+      </div>
+
+      <div className="ng-controls">
+        <TactileButton variant="glass" onPress={handleRestart} className="ng-ctrl-btn">
+          <RotateCcw size={14} />
+          Restart
+        </TactileButton>
+        <TactileButton variant="glass" onPress={handleTogglePause} className="ng-ctrl-btn">
+          {paused ? <Play size={14} /> : <Pause size={14} />}
+          {paused ? 'Resume' : 'Pause'}
+        </TactileButton>
       </div>
     </div>
   );

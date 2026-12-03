@@ -1,11 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AuthGate } from './pages/AuthGate';
 import { HomeHub } from './pages/HomeHub';
-import { GameShell } from './components/GameShell';
-import { NumberGrid } from './games/NumberGrid';
-import { GlowFish } from './games/GlowFish';
-import { NumberGridResults } from './components/NumberGridResults';
-import { GlowFishResults } from './components/GlowFishResults';
+import { GamePage } from './pages/GamePage';
 import { getDeviceContext, initDeviceTelemetry } from './utils/deviceTelemetry';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -15,8 +11,15 @@ export default function App() {
   const [summary, setSummary] = useState({ bests: {}, recent: [] });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [activeRun, setActiveRun] = useState(null);
-  const [lastResult, setLastResult] = useState(null);
+  const [selectedGame, setSelectedGame] = useState(null);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setSelectedGame(null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
 
   const loadSummary = useCallback(() => {
     fetch(`${API_BASE}/api/sessions/summary`, { credentials: 'include' })
@@ -59,6 +62,31 @@ export default function App() {
     }
   };
 
+  const handleEmailAuth = async ({ intent, name, email, password }) => {
+    setLoading(true);
+    setError('');
+    try {
+      const endpoint = intent === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Authentication failed.');
+        return;
+      }
+      setAuth((prev) => ({ ...prev, user: data.user }));
+      loadSummary();
+    } catch {
+      setError('Could not reach server. Check that it is running.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     await fetch(`${API_BASE}/api/auth/logout`, {
       method: 'POST',
@@ -68,90 +96,55 @@ export default function App() {
     setSummary({ bests: {}, recent: [] });
   };
 
-  const handleRunComplete = async (result) => {
-    setActiveRun(null);
-    setLastResult(result);
-
-    try {
-      await fetch(`${API_BASE}/api/sessions`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...result,
-          guestId: auth.guestId,
-          deviceContext: getDeviceContext(),
-        }),
-      });
-      loadSummary();
-    } catch {
-      // Keep local results visible even if network save fails
-    }
-  };
+  const handleSessionSaved = useCallback(
+    async (result) => {
+      try {
+        await fetch(`${API_BASE}/api/sessions`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...result,
+            guestId: auth.guestId,
+            deviceContext: getDeviceContext(),
+          }),
+        });
+        loadSummary();
+      } catch {
+        // Keep local result visible even if network save fails
+      }
+    },
+    [auth.guestId, loadSummary]
+  );
 
   if (!auth.ready) {
     return null;
   }
 
   if (!auth.user && !auth.guestId) {
-    return <AuthGate onGuestStart={handleGuestStart} loading={loading} error={error} />;
-  }
-
-  if (activeRun) {
-    const isGrid = activeRun.gameType === 'number_grid';
     return (
-      <GameShell
-        mode="trial"
-        title={isGrid ? 'Number Grid' : 'Glow Fish'}
-        subtitle={`Mode: ${activeRun.mode}${activeRun.size ? ` · ${activeRun.size} tiles` : ''}`}
-        onEndRunEarly={() => setActiveRun(null)}
-      >
-        {isGrid ? (
-          <NumberGrid
-            mode={activeRun.mode}
-            size={activeRun.size}
-            onComplete={handleRunComplete}
-          />
-        ) : (
-          <GlowFish
-            mode={activeRun.mode}
-            onComplete={handleRunComplete}
-          />
-        )}
-      </GameShell>
+      <AuthGate
+        onGuestStart={handleGuestStart}
+        onEmailAuth={handleEmailAuth}
+        loading={loading}
+        error={error}
+      />
     );
   }
 
-  if (lastResult) {
-    if (lastResult.gameType === 'glow_fish') {
-      return (
-        <GlowFishResults
-          result={lastResult}
-          isGuest={!auth.user}
-          onPlayAgain={() => {
-            const mode = lastResult.mode.replace('corsi_', '');
-            setLastResult(null);
-            setActiveRun({ gameType: 'glow_fish', mode });
-          }}
-          onBackToHub={() => setLastResult(null)}
-        />
-      );
-    }
-
+  if (selectedGame) {
     return (
-      <NumberGridResults
-        result={lastResult}
+      <GamePage
+        initialConfig={selectedGame}
         isGuest={!auth.user}
-        onPlayAgain={() => {
-          const [mode, sizeStr] = lastResult.mode.split('_');
-          setLastResult(null);
-          setActiveRun({
-            gameType: 'number_grid',
-            mode,
-            size: Number(sizeStr) || 25,
-          });
+        summary={summary}
+        onBack={() => {
+          setSelectedGame(null);
+          if (window.history.state?.mementoPage === 'game') {
+            window.history.back();
+          }
         }}
-        onBackToHub={() => setLastResult(null)}
+        onSessionSaved={handleSessionSaved}
       />
     );
   }
@@ -162,8 +155,8 @@ export default function App() {
       summary={summary}
       onLogout={handleLogout}
       onLaunchGame={(config) => {
-        setLastResult(null);
-        setActiveRun(config);
+        setSelectedGame(config);
+        window.history.pushState({ mementoPage: 'game', gameType: config.gameType }, '');
       }}
     />
   );

@@ -1,6 +1,9 @@
 .ng-wrap {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+  width: 100%;
+  max-width: min(460px, 100%);
+  margin: 0 auto;
 }
 
 .ng-hud {
@@ -9,8 +12,16 @@
   justify-content: space-between;
   gap: 12px;
   font-family: var(--font-mono);
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
   color: var(--text-muted);
+}
+
+.ng-timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-primary);
 }
 
 .ng-target {
@@ -32,8 +43,12 @@
 
 .ng-study-fill {
   height: 100%;
-  background: var(--accent-sky);
+  background: var(--text-primary);
   transition: width 80ms linear;
+}
+
+.ng-grid-shell {
+  position: relative;
 }
 
 .ng-grid {
@@ -50,20 +65,25 @@
 }
 
 .ng-tile {
+  aspect-ratio: 1 / 1;
   min-height: 48px;
-  padding: 8px 4px;
-  font-family: var(--font-mono);
-  font-size: 1rem;
+  padding: 4px;
+  border-radius: 10px;
+  background: #1b1d22;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  color: #f4f4f6;
+  font-family: var(--font-sans);
+  font-size: 1.15rem;
   font-weight: 700;
 }
 
 .ng-tile.is-correct-flash {
-  background: rgba(0, 158, 115, 0.35);
+  background: rgba(0, 158, 115, 0.3);
   border-color: var(--accent-green);
 }
 
 .ng-tile.is-error-flash {
-  background: rgba(213, 94, 0, 0.35);
+  background: rgba(213, 94, 0, 0.3);
   border-color: var(--accent-vermilion);
 }
 
@@ -71,14 +91,47 @@
   color: transparent;
 }
 
+.ng-paused-overlay {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: rgba(7, 8, 10, 0.92);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.ng-controls {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.ng-ctrl-btn {
+  padding: 8px 16px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+
 @media (max-width: 480px) {
   .ng-grid {
-    gap: 6px;
+    gap: 5px;
   }
 
   .ng-tile {
-    min-height: 44px;
-    font-size: 0.9rem;
+    min-height: 38px;
+    font-size: clamp(0.85rem, 3.6vw, 1rem);
   }
 }
 
+@media (max-height: 760px) {
+  .ng-tile {
+    aspect-ratio: auto;
+    min-height: 36px;
+    padding: 6px 4px;
+  }
+}
