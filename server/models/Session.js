@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 const sessionSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null, index: true },
   guestId: { type: String, index: true },
-  gameType: { type: String, enum: ['number_grid', 'glow_fish', 'pair_match'], required: true },
+  gameType: { type: String, enum: ['number_grid', 'glow_fish', 'pair_match', 'stroop_test'], required: true },
   mode: { type: String, required: true },
   protocolVersion: { type: String, default: 'v1.0' },
   deviceContext: {
@@ -20,8 +20,15 @@ const sessionSchema = new mongoose.Schema({
   },
   metrics: { type: mongoose.Schema.Types.Mixed, default: {} },
   trials: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  guestExpiresAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
 });
+
+sessionSchema.index({ status: 1, gameType: 1, mode: 1, 'deviceContext.inputType': 1 });
+sessionSchema.index(
+  { guestExpiresAt: 1 },
+  { expireAfterSeconds: 0, partialFilterExpression: { userId: null } }
+);
 
 export const Session = mongoose.model('Session', sessionSchema);
 
