@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import { API_BASE } from '../utils/api';
 
 export function MethodsPage() {
   const [benchmarks, setBenchmarks] = useState([]);
@@ -29,7 +28,7 @@ export function MethodsPage() {
       <div>
         <h2 style={{ margin: '0 0 6px', fontSize: '1.15rem' }}>Methods &amp; Benchmarks</h2>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Two focused tasks. Both log exact pointer-down timestamps and screen refresh rates.
+          Four focused tasks. Every run logs pointer-down timestamps and screen refresh rates.
         </p>
       </div>
 
@@ -45,6 +44,20 @@ export function MethodsPage() {
           <strong style={{ color: 'var(--text-primary)' }}>Glow Fish (Spatial Working Memory)</strong>
           <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
             Measures how many spatial steps you can hold and repeat forward or backward. Length increases by 1 after each pass and stops after two misses at the same length.
+          </p>
+        </div>
+
+        <div>
+          <strong style={{ color: 'var(--text-primary)' }}>Pair Match (Visual Pattern Memory)</strong>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
+            Measures short-term visual recall and move efficiency as you clear matching pairs across 4×3, 4×4, or 6×4 boards.
+          </p>
+        </div>
+
+        <div>
+          <strong style={{ color: 'var(--text-primary)' }}>Stroop Test (Cognitive Interference)</strong>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
+            Measures selective attention and response inhibition when word meaning conflicts with ink color.
           </p>
         </div>
 
@@ -75,7 +88,7 @@ export function MethodsPage() {
           <div style={{ display: 'grid', gap: '8px' }}>
             {benchmarks.map((b) => (
               <div
-                key={`${b.gameType}:${b.mode}`}
+                key={`${b.gameType}:${b.mode}:${b.inputType}`}
                 style={{
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -89,13 +102,13 @@ export function MethodsPage() {
                 }}
               >
                 <span style={{ fontFamily: 'var(--font-mono)' }}>
-                  {b.gameType} · {b.mode} (n = {b.n})
+                  {b.gameType} · {b.mode} · {b.inputType || 'unknown'} (n = {b.n})
                 </span>
                 <span style={{ color: 'var(--text-muted)' }}>
                   {b.ready && b.percentiles
-                    ? b.gameType === 'number_grid'
-                      ? `P25 ${(b.percentiles.p25 / 1000).toFixed(2)}s · P50 ${(b.percentiles.p50 / 1000).toFixed(2)}s · P75 ${(b.percentiles.p75 / 1000).toFixed(2)}s`
-                      : `P25 ${b.percentiles.p25} · P50 ${b.percentiles.p50} · P75 ${b.percentiles.p75}`
+                    ? b.gameType === 'glow_fish'
+                      ? `P25 ${b.percentiles.p25} · P50 ${b.percentiles.p50} · P75 ${b.percentiles.p75}`
+                      : `P25 ${(b.percentiles.p25 / 1000).toFixed(2)}s · P50 ${(b.percentiles.p50 / 1000).toFixed(2)}s · P75 ${(b.percentiles.p75 / 1000).toFixed(2)}s`
                     : 'Collecting baseline data (n < 30)'}
                 </span>
               </div>

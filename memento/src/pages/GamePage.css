@@ -86,9 +86,25 @@
   grid-template-columns: repeat(5, 1fr);
   gap: 8px;
   padding: 16px;
-  opacity: 0.28;
+  opacity: 0.32;
   filter: blur(5px);
   pointer-events: none;
+}
+
+.game-start-preview--pair {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.game-start-preview--stroop {
+  grid-template-columns: 1fr;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+}
+
+.game-start-preview--fish {
+  grid-template-columns: 1fr;
+  padding: 0;
 }
 
 .game-start-preview-cell {
@@ -157,4 +173,46 @@
   .game-page-back {
     min-height: 44px;
   }
+}
+
+.lab-table-wrap {
+  overflow-x: auto;
+}
+
+.lab-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.lab-table th,
+.lab-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+}
+
+.lab-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.status-badge.is-valid {
+  background: rgba(0, 158, 115, 0.16);
+  color: var(--accent-green);
+}
+
+.status-badge.is-invalid {
+  background: rgba(213, 94, 0, 0.16);
+  color: var(--accent-vermilion);
 }

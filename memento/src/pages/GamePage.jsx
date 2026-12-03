@@ -4,17 +4,28 @@ import { TactileButton } from '../components/TactileButton';
 import { NumberGrid } from '../games/NumberGrid';
 import { GlowFish } from '../games/GlowFish';
 import { PairMatch } from '../games/PairMatch';
+import { StroopTest } from '../games/StroopTest';
 import { GuestSyncBanner } from './AuthGate';
-import { getDeviceContext } from '../utils/deviceTelemetry';
+import { getDeviceContext, subscribeDeviceContext } from '../utils/deviceTelemetry';
+import { API_BASE } from '../utils/api';
+import {
+  FISH_MODE_OPTIONS,
+  FISH_START_LENGTH_OPTIONS,
+  getGridSizeOptions,
+  GRID_MODE_OPTIONS,
+  PAIR_BOARD_OPTIONS,
+  PAIR_THEME_OPTIONS,
+} from '../games/gameConfig';
 import './GamePage.css';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSaved }) {
   const isGrid = initialConfig.gameType === 'number_grid';
   const isPair = initialConfig.gameType === 'pair_match';
+  const isStroop = initialConfig.gameType === 'stroop_test';
 
-  const [mode, setMode] = useState(initialConfig.mode || (isGrid ? 'schulte' : 'forward'));
+  const [mode, setMode] = useState(
+    initialConfig.mode || (isGrid ? 'schulte' : isStroop ? 'classic' : 'forward')
+  );
   const [theme, setTheme] = useState(initialConfig.theme || 'shapes');
   const [board, setBoard] = useState(initialConfig.board || '4x4');
   const [size, setSize] = useState(initialConfig.size || 25);
@@ -23,11 +34,17 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
   const [hasStarted, setHasStarted] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [latestResult, setLatestResult] = useState(null);
+  const [saveWarning, setSaveWarning] = useState('');
   const [history, setHistory] = useState([]);
   const [loadingHistory, setLoadingHistory] = useState(true);
 
+  const [inputType, setInputType] = useState(() => getDeviceContext().inputType);
   const viewportWidth = getDeviceContext().viewportWidth;
-  const gridSizes = viewportWidth > 0 && viewportWidth < 360 ? [15, 25, 40] : [15, 25, 40, 50];
+  const gridSizes = getGridSizeOptions(viewportWidth);
+
+  useEffect(() => {
+    return subscribeDeviceContext((ctx) => setInputType(ctx.inputType));
+  }, []);
 
   const loadHistory = useCallback(() => {
     fetch(`${API_BASE}/api/sessions/history?gameType=${initialConfig.gameType}`, {
@@ -46,7 +63,11 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
   const handleComplete = useCallback(
     async (result) => {
       setLatestResult(result);
-      await onSessionSaved?.(result);
+      setSaveWarning('');
+      const saveRes = await onSessionSaved?.(result);
+      if (saveRes && !saveRes.ok) {
+        setSaveWarning(saveRes.error || 'Could not save session to server.');
+      }
       loadHistory();
     },
     [onSessionSaved, loadHistory]
@@ -54,15 +75,19 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
 
   const resetRun = (autoStart = false) => {
     setLatestResult(null);
+    setSaveWarning('');
     setHasStarted(autoStart);
     setRunKey((k) => k + 1);
   };
 
-  const inputType = getDeviceContext().inputType;
   const gridBestKey = isGrid ? `number_grid:${mode}_${size}:${inputType}` : null;
   const gridBest = gridBestKey ? summary?.bests?.[gridBestKey]?.bestTimeMs || null : null;
   const pairBestKey = isPair ? `pair_match:${theme}_${board}:${inputType}` : null;
   const pairBest = pairBestKey ? summary?.bests?.[pairBestKey]?.bestTimeMs || null : null;
+  const stroopBestKey = isStroop ? `stroop_test:${mode}_${size}:${inputType}` : null;
+  const stroopBest = stroopBestKey ? summary?.bests?.[stroopBestKey]?.bestTimeMs || null : null;
+  const fishBestKey = !isGrid && !isPair && !isStroop ? `glow_fish:corsi_${mode}:${inputType}` : null;
+  const fishBest = fishBestKey ? summary?.bests?.[fishBestKey]?.maxReliableSpan || null : null;
   const bestLabel = isGrid
     ? gridBest
       ? `Best Time: ${(gridBest / 1000).toFixed(1)}s`
@@ -71,7 +96,13 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
       ? pairBest
         ? `Best Time: ${(pairBest / 1000).toFixed(1)}s`
         : 'Best Time: —'
-      : 'Best Span: —';
+      : isStroop
+        ? stroopBest
+          ? `Best Time: ${(stroopBest / 1000).toFixed(1)}s`
+          : 'Best Time: —'
+        : fishBest
+          ? `Best Span: ${fishBest}`
+          : 'Best Span: —';
 
   return (
     <div className="game-page">
@@ -85,14 +116,16 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
       <section className="liquid-glass game-page-card">
         <div>
           <h1 style={{ margin: '0 0 4px', fontSize: '1.35rem', fontWeight: 700 }}>
-            {isGrid ? 'Number Grid' : isPair ? 'Pair Match' : 'Glow Fish'}
+            {isGrid ? 'Number Grid' : isPair ? 'Pair Match' : isStroop ? 'Stroop Test' : 'Glow Fish'}
           </h1>
           <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             {isGrid
               ? 'Tap ascending numbers from 1 to N.'
               : isPair
                 ? 'Flip two cards at a time and clear the board.'
-                : 'Watch the lit fish sequence and repeat it from memory.'}
+                : isStroop
+                  ? 'Tap the ink color and ignore the written word.'
+                  : 'Watch the lit fish sequence and repeat it from memory.'}
           </p>
         </div>
 
@@ -100,118 +133,133 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
           <div>
             <span className="game-page-section-label">{isPair ? 'Theme' : 'Mode'}</span>
             <div className="pill-group">
-              {isGrid ? (
-                <>
-                  <button
-                    type="button"
-                    className={`mode-pill ${mode === 'schulte' ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setMode('schulte');
-                      resetRun();
-                    }}
-                  >
-                    Classic Search
-                  </button>
-                  <button
-                    type="button"
-                    className={`mode-pill ${mode === 'recall' ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setMode('recall');
-                      resetRun();
-                    }}
-                  >
-                    Memory Flip
-                  </button>
-                </>
-              ) : isPair ? (
-                ['shapes', 'numbers', 'letters'].map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    className={`mode-pill ${theme === t ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setTheme(t);
-                      resetRun();
-                    }}
-                  >
-                    {t.charAt(0).toUpperCase() + t.slice(1)}
-                  </button>
-                ))
-              ) : (
-                <>
-                  <button
-                    type="button"
-                    className={`mode-pill ${mode === 'forward' ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setMode('forward');
-                      resetRun();
-                    }}
-                  >
-                    Forward Sequence
-                  </button>
-                  <button
-                    type="button"
-                    className={`mode-pill ${mode === 'reverse' ? 'is-selected' : ''}`}
-                    onClick={() => {
-                      setMode('reverse');
-                      resetRun();
-                    }}
-                  >
-                    Reverse Sequence
-                  </button>
-                </>
-              )}
+              {isGrid
+                ? GRID_MODE_OPTIONS.map((option) => (
+                    <button
+                      key={option.id}
+                      type="button"
+                      className={`mode-pill ${mode === option.id ? 'is-selected' : ''}`}
+                      aria-pressed={mode === option.id}
+                      onClick={() => {
+                        setMode(option.id);
+                        resetRun();
+                      }}
+                    >
+                      {option.label}
+                    </button>
+                  ))
+                : isPair
+                  ? PAIR_THEME_OPTIONS.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={`mode-pill ${theme === option.id ? 'is-selected' : ''}`}
+                        aria-pressed={theme === option.id}
+                        onClick={() => {
+                          setTheme(option.id);
+                          resetRun();
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                    ))
+                  : isStroop
+                    ? [
+                        { id: 'classic', label: 'Classic Mix' },
+                        { id: 'incongruent', label: 'All Incongruent' },
+                      ].map((option) => (
+                        <button
+                          key={option.id}
+                          type="button"
+                          className={`mode-pill ${mode === option.id ? 'is-selected' : ''}`}
+                          aria-pressed={mode === option.id}
+                          onClick={() => {
+                            setMode(option.id);
+                            resetRun();
+                          }}
+                        >
+                          {option.label}
+                        </button>
+                      ))
+                    : FISH_MODE_OPTIONS.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        className={`mode-pill ${mode === option.id ? 'is-selected' : ''}`}
+                        aria-pressed={mode === option.id}
+                        onClick={() => {
+                          setMode(option.id);
+                          resetRun();
+                        }}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
             </div>
           </div>
 
           <div>
             <span className="game-page-section-label">
-              {isGrid ? 'Grid Size' : isPair ? 'Board' : 'Starting Span'}
+              {isGrid ? 'Grid Size' : isPair ? 'Board' : isStroop ? 'Trials' : 'Starting Span'}
             </span>
             <div className="pill-group">
               {isGrid
-                ? gridSizes.map((s) => (
+                ? gridSizes.map((gridSize) => (
                     <button
-                      key={s}
+                      key={gridSize}
                       type="button"
-                      className={`mode-pill ${size === s ? 'is-selected' : ''}`}
+                      className={`mode-pill ${size === gridSize ? 'is-selected' : ''}`}
+                      aria-pressed={size === gridSize}
                       onClick={() => {
-                        setSize(s);
+                        setSize(gridSize);
                         resetRun();
                       }}
                     >
-                      {s} tiles
+                      {gridSize} tiles
                     </button>
                   ))
                 : isPair
-                  ? [
-                      { id: '4x3', label: '4×3' },
-                      { id: '4x4', label: '4×4' },
-                      { id: '6x4', label: '6×4' },
-                    ].map((b) => (
+                  ? PAIR_BOARD_OPTIONS.map((option) => (
                       <button
-                        key={b.id}
+                        key={option.id}
                         type="button"
-                        className={`mode-pill ${board === b.id ? 'is-selected' : ''}`}
+                        className={`mode-pill ${board === option.id ? 'is-selected' : ''}`}
+                        aria-pressed={board === option.id}
                         onClick={() => {
-                          setBoard(b.id);
+                          setBoard(option.id);
                           resetRun();
                         }}
                       >
-                        {b.label}
+                        {option.label}
                       </button>
                     ))
-                  : [3, 4, 5].map((len) => (
+                  : isStroop
+                    ? [15, 25, 40].map((count) => (
+                        <button
+                          key={count}
+                          type="button"
+                          className={`mode-pill ${size === count ? 'is-selected' : ''}`}
+                          aria-pressed={size === count}
+                          onClick={() => {
+                            setSize(count);
+                            resetRun();
+                          }}
+                        >
+                          {count} trials
+                        </button>
+                      ))
+                    : FISH_START_LENGTH_OPTIONS.map((length) => (
                       <button
-                        key={len}
+                        key={length}
                         type="button"
-                        className={`mode-pill ${startLength === len ? 'is-selected' : ''}`}
+                        className={`mode-pill ${startLength === length ? 'is-selected' : ''}`}
+                        aria-pressed={startLength === length}
                         onClick={() => {
-                          setStartLength(len);
+                          setStartLength(length);
                           resetRun();
                         }}
                       >
-                        {len} fish
+                        {length} fish
                       </button>
                     ))}
             </div>
@@ -237,6 +285,11 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
               </div>
 
               {isGuest && <GuestSyncBanner />}
+              {saveWarning && (
+                <p style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.84rem' }}>
+                  {saveWarning}
+                </p>
+              )}
 
               <div className="stats-row" style={{ gridTemplateColumns: 'repeat(3, 1fr)', marginTop: 0 }}>
                 {isGrid && (
@@ -287,7 +340,35 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
                   </>
                 )}
 
-                {!isGrid && !isPair && (
+                {isStroop && (
+                  <>
+                    <div>
+                      <span className="stat-label">Total Time</span>
+                      <span className="stat-value">
+                        {typeof latestResult.metrics?.totalTimeMs === 'number'
+                          ? `${(latestResult.metrics.totalTimeMs / 1000).toFixed(2)}s`
+                          : '—'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="stat-label">Mean RT · Interference</span>
+                      <span className="stat-value">
+                        {latestResult.metrics?.meanIntervalMs ? `${latestResult.metrics.meanIntervalMs} ms` : '—'}
+                        {typeof latestResult.metrics?.interferenceMs === 'number' && latestResult.metrics.interferenceMs !== 0
+                          ? ` (${latestResult.metrics.interferenceMs > 0 ? '+' : ''}${latestResult.metrics.interferenceMs} ms)`
+                          : ''}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="stat-label">Accuracy · Errors</span>
+                      <span className="stat-value">
+                        {latestResult.metrics?.accuracy ?? 100}% · {latestResult.metrics?.errors ?? 0}
+                      </span>
+                    </div>
+                  </>
+                )}
+
+                {!isGrid && !isPair && !isStroop && (
                   <>
                     <div>
                       <span className="stat-label">Max Span</span>
@@ -300,7 +381,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
                       </span>
                     </div>
                     <div>
-                      <span className="stat-label">Spatial Error</span>
+                      <span className="stat-label">Miss Distance</span>
                       <span className="stat-value">{latestResult.metrics?.meanSpatialErrorPx ?? 0} px</span>
                     </div>
                   </>
@@ -309,13 +390,63 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
             </div>
           ) : !hasStarted ? (
             <div className="game-start-wrap">
-              <div className="game-start-preview" aria-hidden="true">
-                {Array.from({ length: 25 }, (_, i) => (
-                  <div key={i} className="game-start-preview-cell">
-                    {isPair ? '?' : i + 1}
+              {isGrid && (
+                <div className="game-start-preview" aria-hidden="true">
+                  {Array.from({ length: 25 }, (_, i) => (
+                    <div key={i} className="game-start-preview-cell">
+                      {i + 1}
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {isPair && (
+                <div className="game-start-preview game-start-preview--pair" aria-hidden="true">
+                  {Array.from({ length: 16 }, (_, i) => (
+                    <div key={i} className="game-start-preview-cell">
+                      ?
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {isStroop && (
+                <div className="game-start-preview game-start-preview--stroop" aria-hidden="true">
+                  <div style={{ fontSize: '2.6rem', fontWeight: 800, letterSpacing: '0.08em', color: '#38bdf8' }}>
+                    RED
                   </div>
-                ))}
-              </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 120px)', gap: '10px' }}>
+                    {['#ef4444', '#38bdf8', '#22c55e', '#f59e0b'].map((hex) => (
+                      <div
+                        key={hex}
+                        className="game-start-preview-cell"
+                        style={{ height: '42px', borderColor: hex }}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!isGrid && !isPair && !isStroop && (
+                <div className="game-start-preview game-start-preview--fish" aria-hidden="true">
+                  <svg viewBox="0 0 480 320" width="100%" height="100%">
+                    {[
+                      { cx: 110, cy: 90, c: '#56b4e9' },
+                      { cx: 240, cy: 150, c: '#009e73' },
+                      { cx: 360, cy: 95, c: '#e69f00' },
+                      { cx: 140, cy: 230, c: '#cc79a7' },
+                      { cx: 340, cy: 235, c: '#38bdf8' },
+                    ].map((f, idx) => (
+                      <g key={idx} transform={`translate(${f.cx}, ${f.cy})`}>
+                        <circle r="24" fill={f.c} fillOpacity="0.2" />
+                        <ellipse rx="14" ry="8" fill={f.c} />
+                        <polygon points="-13,0 -22,-7 -22,7" fill={f.c} />
+                      </g>
+                    ))}
+                  </svg>
+                </div>
+              )}
+
               <div className="game-start-overlay">
                 <div className="game-best-line">
                   <Trophy size={16} />
@@ -341,9 +472,16 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
           ) : isPair ? (
             <PairMatch
               key={`pm-${theme}-${board}-${runKey}`}
-              initialTheme={theme}
-              initialBoard={board}
+              theme={theme}
+              board={board}
               bestTimeMs={pairBest}
+              onComplete={handleComplete}
+            />
+          ) : isStroop ? (
+            <StroopTest
+              key={`st-${mode}-${size}-${runKey}`}
+              mode={mode}
+              size={size}
               onComplete={handleComplete}
             />
           ) : (
@@ -374,7 +512,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSav
               {history.slice(0, 10).map((s) => {
                 const isValid = s.status === 'completed';
                 const resultText =
-                  isGrid || isPair
+                  isGrid || isPair || isStroop
                     ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
                     : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
                 return (

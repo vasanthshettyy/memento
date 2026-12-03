@@ -1,36 +1,34 @@
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Flame, Volume2, VolumeX, Cpu, Play, LogOut } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
-import { LabLog } from './LabLog';
 import { MethodsPage } from './MethodsPage';
 import { soundEngine } from '../audio/soundEngine';
-import { getDeviceContext, recheckRefreshRate } from '../utils/deviceTelemetry';
+import {
+  getDeviceContext,
+  recheckRefreshRate,
+  subscribeDeviceContext,
+} from '../utils/deviceTelemetry';
+import { API_BASE } from '../utils/api';
+import {
+  FISH_MODE_OPTIONS,
+  FISH_START_LENGTH_OPTIONS,
+  getGridSizeOptions,
+  GRID_MODE_OPTIONS,
+  PAIR_BOARD_OPTIONS,
+  PAIR_THEME_OPTIONS,
+} from '../games/gameConfig';
 import './HomeHub.css';
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+const LabLog = lazy(() => import('./LabLog').then((module) => ({ default: module.LabLog })));
 
-const GRID_STATS = {
-  schulte: {
-    15: { best: '11.4s', noise: 'Clean' },
-    25: { best: '24.8s', noise: 'Clean' },
-    40: { best: '43.1s', noise: 'Moderate' },
-    50: { best: '—', noise: 'No runs' },
-  },
-  recall: {
-    15: { best: '14.2s', noise: 'Clean' },
-    25: { best: '31.5s', noise: 'Clean' },
-    40: { best: '—', noise: 'No runs' },
-    50: { best: '—', noise: 'No runs' },
-  },
-};
+const labLogFallback = (
+  <section className="liquid-glass" style={{ padding: '24px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
+    Loading Lab Log…
+  </section>
+);
 
-const FISH_STATS = {
-  forward: { maxSpan: '7', consistency: '88%' },
-  reverse: { maxSpan: '5', consistency: '82%' },
-};
-
-function capitalize(str) {
-  if (!str || str === 'unknown') return 'Mouse';
+function formatInputLabel(str) {
+  if (!str || str === 'unknown') return 'Pointer';
   return str.charAt(0).toUpperCase() + str.slice(1);
 }
 
@@ -48,15 +46,27 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
     };
   });
 
+  useEffect(() => {
+    return subscribeDeviceContext((ctx) => {
+      setHwInfo({
+        hz: ctx.refreshRateHz,
+        input: ctx.inputType,
+        frameMs: Number((1000 / ctx.refreshRateHz).toFixed(2)),
+        viewportWidth: ctx.viewportWidth,
+      });
+    });
+  }, []);
+
   const [gridMode, setGridMode] = useState('schulte');
   const [gridSize, setGridSize] = useState(25);
   const [fishMode, setFishMode] = useState('forward');
   const [fishStartLength, setFishStartLength] = useState(3);
   const [pairTheme, setPairTheme] = useState('shapes');
   const [pairBoard, setPairBoard] = useState('4x4');
+  const [stroopMode, setStroopMode] = useState('classic');
+  const [stroopSize, setStroopSize] = useState(25);
 
-  const isNarrow = hwInfo.viewportWidth > 0 && hwInfo.viewportWidth < 360;
-  const gridSizes = isNarrow ? [15, 25, 40] : [15, 25, 40, 50];
+  const gridSizes = getGridSizeOptions(hwInfo.viewportWidth);
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -93,14 +103,31 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
         best: `${(savedGrid.bestTimeMs / 1000).toFixed(2)}s`,
         noise: savedGrid.noiseFlag || 'Clean',
       }
-    : GRID_STATS[gridMode][gridSize] || { best: '—', noise: 'No runs' };
-  const currentFishStat = FISH_STATS[fishMode];
+    : { best: '—', noise: 'No runs' };
+
+  const fishSummaryKey = `glow_fish:corsi_${fishMode}:${hwInfo.input}`;
+  const savedFish = summary?.bests?.[fishSummaryKey];
+  const currentFishStat = savedFish
+    ? {
+        maxSpan: String(savedFish.maxReliableSpan),
+        consistency: savedFish.noiseFlag || 'Clean',
+      }
+    : { maxSpan: '—', consistency: 'No runs' };
   const pairSummaryKey = `pair_match:${pairTheme}_${pairBoard}:${hwInfo.input}`;
   const savedPair = summary?.bests?.[pairSummaryKey];
   const currentPairStat = savedPair
     ? {
         best: `${(savedPair.bestTimeMs / 1000).toFixed(2)}s`,
         noise: savedPair.noiseFlag || 'Clean',
+      }
+    : { best: '—', noise: 'No runs' };
+
+  const stroopSummaryKey = `stroop_test:${stroopMode}_${stroopSize}:${hwInfo.input}`;
+  const savedStroop = summary?.bests?.[stroopSummaryKey];
+  const currentStroopStat = savedStroop
+    ? {
+        best: `${(savedStroop.bestTimeMs / 1000).toFixed(2)}s`,
+        noise: savedStroop.noiseFlag || 'Clean',
       }
     : { best: '—', noise: 'No runs' };
 
@@ -136,7 +163,7 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
               aria-expanded={hwOpen}
             >
               <Cpu size={14} />
-              <span>{hwInfo.hz}Hz · {capitalize(hwInfo.input)}</span>
+              <span>{hwInfo.hz}Hz · {formatInputLabel(hwInfo.input)}</span>
             </button>
 
             {hwOpen && (
@@ -190,7 +217,9 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
       </header>
 
       {activeTab === 'log' ? (
-        <LabLog />
+        <Suspense fallback={labLogFallback}>
+          <LabLog />
+        </Suspense>
       ) : activeTab === 'methods' ? (
         <MethodsPage />
       ) : (
@@ -217,20 +246,17 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
             </div>
 
             <div className="pill-group" role="group" aria-label="Number Grid mode">
-              <button
-                type="button"
-                className={`mode-pill ${gridMode === 'schulte' ? 'is-selected' : ''}`}
-                onClick={() => setGridMode('schulte')}
-              >
-                Classic Search
-              </button>
-              <button
-                type="button"
-                className={`mode-pill ${gridMode === 'recall' ? 'is-selected' : ''}`}
-                onClick={() => setGridMode('recall')}
-              >
-                Memory Flip
-              </button>
+              {GRID_MODE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`mode-pill ${gridMode === option.id ? 'is-selected' : ''}`}
+                  aria-pressed={gridMode === option.id}
+                  onClick={() => setGridMode(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
 
             <div className="pill-group" role="group" aria-label="Grid size">
@@ -239,6 +265,7 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
                   key={size}
                   type="button"
                   className={`mode-pill ${gridSize === size ? 'is-selected' : ''}`}
+                  aria-pressed={gridSize === size}
                   onClick={() => setGridSize(size)}
                 >
                   {size} tiles
@@ -298,28 +325,26 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
             </div>
 
             <div className="pill-group" role="group" aria-label="Glow Fish mode">
-              <button
-                type="button"
-                className={`mode-pill ${fishMode === 'forward' ? 'is-selected' : ''}`}
-                onClick={() => setFishMode('forward')}
-              >
-                Forward Sequence
-              </button>
-              <button
-                type="button"
-                className={`mode-pill ${fishMode === 'reverse' ? 'is-selected' : ''}`}
-                onClick={() => setFishMode('reverse')}
-              >
-                Reverse Sequence
-              </button>
+              {FISH_MODE_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`mode-pill ${fishMode === option.id ? 'is-selected' : ''}`}
+                  aria-pressed={fishMode === option.id}
+                  onClick={() => setFishMode(option.id)}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
 
             <div className="pill-group" role="group" aria-label="Starting fish span">
-              {[3, 4, 5].map((count) => (
+              {FISH_START_LENGTH_OPTIONS.map((count) => (
                 <button
                   key={count}
                   type="button"
                   className={`mode-pill ${fishStartLength === count ? 'is-selected' : ''}`}
+                  aria-pressed={fishStartLength === count}
                   onClick={() => setFishStartLength(count)}
                 >
                   {count} fish
@@ -369,31 +394,29 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
             </div>
 
             <div className="pill-group" role="group" aria-label="Pair Match theme">
-              {['shapes', 'numbers', 'letters'].map((t) => (
+              {PAIR_THEME_OPTIONS.map((option) => (
                 <button
-                  key={t}
+                  key={option.id}
                   type="button"
-                  className={`mode-pill ${pairTheme === t ? 'is-selected' : ''}`}
-                  onClick={() => setPairTheme(t)}
+                  className={`mode-pill ${pairTheme === option.id ? 'is-selected' : ''}`}
+                  aria-pressed={pairTheme === option.id}
+                  onClick={() => setPairTheme(option.id)}
                 >
-                  {t.charAt(0).toUpperCase() + t.slice(1)}
+                  {option.label}
                 </button>
               ))}
             </div>
 
             <div className="pill-group" role="group" aria-label="Pair Match board">
-              {[
-                { id: '4x3', label: '4×3' },
-                { id: '4x4', label: '4×4' },
-                { id: '6x4', label: '6×4' },
-              ].map((b) => (
+              {PAIR_BOARD_OPTIONS.map((option) => (
                 <button
-                  key={b.id}
+                  key={option.id}
                   type="button"
-                  className={`mode-pill ${pairBoard === b.id ? 'is-selected' : ''}`}
-                  onClick={() => setPairBoard(b.id)}
+                  className={`mode-pill ${pairBoard === option.id ? 'is-selected' : ''}`}
+                  aria-pressed={pairBoard === option.id}
+                  onClick={() => setPairBoard(option.id)}
                 >
-                  {b.label}
+                  {option.label}
                 </button>
               ))}
             </div>
@@ -412,6 +435,83 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
             <TactileButton
               variant="primary"
               onPress={() => onLaunchGame?.({ gameType: 'pair_match', theme: pairTheme, board: pairBoard })}
+            >
+              <Play size={16} />
+              Launch
+            </TactileButton>
+          </article>
+
+          {/* Card 4: Stroop Test */}
+          <article
+            className="liquid-glass game-card"
+            onPointerMove={handleCardPointerMove}
+            onPointerLeave={handleCardPointerLeave}
+          >
+            <div className="card-preview" aria-hidden="true">
+              <div style={{ display: 'grid', justifyItems: 'center', gap: '6px' }}>
+                <span style={{ fontSize: '1.35rem', fontWeight: 800, letterSpacing: '0.08em', color: '#38bdf8' }}>
+                  RED
+                </span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  {['#ef4444', '#38bdf8', '#22c55e', '#f59e0b'].map((hex) => (
+                    <span
+                      key={hex}
+                      style={{ width: '10px', height: '10px', borderRadius: '50%', background: hex, opacity: 0.85 }}
+                    />
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <h2 className="card-title">Stroop Test</h2>
+              <p className="card-desc">Tap the ink color, not the written word.</p>
+            </div>
+
+            <div className="pill-group" role="group" aria-label="Stroop Test mode">
+              <button
+                type="button"
+                className={`mode-pill ${stroopMode === 'classic' ? 'is-selected' : ''}`}
+                onClick={() => setStroopMode('classic')}
+              >
+                Classic Mix
+              </button>
+              <button
+                type="button"
+                className={`mode-pill ${stroopMode === 'incongruent' ? 'is-selected' : ''}`}
+                onClick={() => setStroopMode('incongruent')}
+              >
+                All Incongruent
+              </button>
+            </div>
+
+            <div className="pill-group" role="group" aria-label="Stroop trial count">
+              {[15, 25, 40].map((count) => (
+                <button
+                  key={count}
+                  type="button"
+                  className={`mode-pill ${stroopSize === count ? 'is-selected' : ''}`}
+                  onClick={() => setStroopSize(count)}
+                >
+                  {count} trials
+                </button>
+              ))}
+            </div>
+
+            <div className="stats-row">
+              <div>
+                <span className="stat-label">Personal Best</span>
+                <span className="stat-value">{currentStroopStat.best}</span>
+              </div>
+              <div>
+                <span className="stat-label">Noise Band</span>
+                <span className="stat-value">{currentStroopStat.noise}</span>
+              </div>
+            </div>
+
+            <TactileButton
+              variant="primary"
+              onPress={() => onLaunchGame?.({ gameType: 'stroop_test', mode: stroopMode, size: stroopSize })}
             >
               <Play size={16} />
               Launch

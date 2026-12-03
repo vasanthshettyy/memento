@@ -2,9 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Cpu } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { getDeviceContext } from '../utils/deviceTelemetry';
+import { API_BASE } from '../utils/api';
 import './AuthGate.css';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function GoogleMark() {
   return (
@@ -217,7 +216,10 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
           </div>
 
           {error && (
-            <p style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.875rem' }}>
+            <p
+              role="alert"
+              style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.875rem' }}
+            >
               {error}
             </p>
           )}
@@ -258,9 +260,9 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 id="auth-password"
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 className="auth-input"
-                placeholder={intent === 'signup' ? 'At least 6 characters' : 'Your password'}
+                placeholder={intent === 'signup' ? 'At least 8 characters' : 'Your password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete={intent === 'signup' ? 'new-password' : 'current-password'}
@@ -345,6 +347,42 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 <polygon points="20,18 13,13 13,23" fill="#56b4e9" fillOpacity="0.7" />
               </g>
             </svg>
+          </div>
+
+          <div className="auth-preview-card">
+            <div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Pair Match
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Pattern memory flip
+              </div>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 18px)', gap: '4px' }}>
+              {[0, 1, 2, 3].map((i) => (
+                <div
+                  key={i}
+                  className="auth-mini-cell"
+                  style={{ '--i': i, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px', color: '#8e929b' }}
+                >
+                  ?
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="auth-preview-card">
+            <div>
+              <div style={{ fontSize: '0.92rem', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Stroop Test
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+                Color-word interference
+              </div>
+            </div>
+            <span style={{ fontSize: '0.88rem', fontWeight: 800, letterSpacing: '0.06em', color: '#38bdf8' }}>
+              RED
+            </span>
           </div>
 
           <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
