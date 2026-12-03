@@ -299,6 +299,49 @@
   color: var(--text-primary);
 }
 
+.card-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+}
+
+.card-details-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  flex: 1;
+  animation: card-flip-in 220ms var(--ease-out-quart) both;
+}
+
+.card-detail-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.84rem;
+}
+
+.card-detail-label {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 3px;
+}
+
+@keyframes card-flip-in {
+  from {
+    opacity: 0;
+    transform: rotateY(-8deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
 @media (max-width: 760px) {
   .hub-page {
     padding: 16px 14px 36px;

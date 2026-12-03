@@ -3,9 +3,11 @@ dist/
 .env
 .env.*
 !.env.example
-.agent/
+.agent/*
+!.agent/rules/
 .agents/
-GEMINI.md
+skills-lock.json
 *.log
 .DS_Store
 Thumbs.db
+graphify-out/

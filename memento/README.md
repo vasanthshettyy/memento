@@ -1,16 +1,30 @@
-# React + Vite
+# Memento frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+React + Vite client for Memento. See the [root README](../README.md) for setup, environment variables, and API details.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run lint
+npm test         # Node test runner
+npm run build
+npm run preview
+```
 
-## React Compiler
+## Environment
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Copy `.env.example` to `.env`:
 
-## Expanding the ESLint configuration
+```text
+VITE_API_URL=http://localhost:5000
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Source map
+
+- `src/games/` — game components and shared option constants
+- `src/pages/` — auth, hub, game page, lab log, methods
+- `src/components/` — tactile controls and error boundary
+- `src/utils/` — API base, device telemetry, seeded random
+- `src/styles/` — design tokens and glass surfaces

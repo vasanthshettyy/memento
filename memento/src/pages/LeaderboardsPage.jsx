@@ -3,6 +3,7 @@ import { GameLeaderboard } from '../components/analytics/GameLeaderboard';
 import { CommunityDistributionChart } from '../components/analytics/CommunityDistributionChart';
 import { TactileButton } from '../components/TactileButton';
 import { getDeviceContext } from '../utils/deviceTelemetry';
+import { MODES_BY_GAME } from '../games/gameConfig';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -11,12 +12,6 @@ const GAME_OPTIONS = [
   { id: 'glow_fish', label: 'Glow Fish' },
   { id: 'pair_match', label: 'Pair Match' },
 ];
-
-const MODES_BY_GAME = {
-  number_grid: ['schulte_15', 'schulte_25', 'schulte_40', 'schulte_50', 'recall_15', 'recall_25', 'recall_40', 'recall_50'],
-  glow_fish: ['corsi_forward', 'corsi_reverse'],
-  pair_match: ['shapes_4x3', 'shapes_4x4', 'shapes_6x4', 'numbers_4x4', 'letters_4x4'],
-};
 
 export function LeaderboardsPage({ isGuest = false }) {
   const defaultInput = getDeviceContext().inputType === 'touch' ? 'touch' : 'mouse';
