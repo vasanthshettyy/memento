@@ -3,14 +3,16 @@ import { AuthGate } from './pages/AuthGate';
 import { HomeHub } from './pages/HomeHub';
 import { GamePage } from './pages/GamePage';
 import { getDeviceContext, initDeviceTelemetry } from './utils/deviceTelemetry';
-
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
+import { API_BASE } from './utils/api';
 
 export default function App() {
   const [auth, setAuth] = useState({ user: null, guestId: null, ready: false });
   const [summary, setSummary] = useState({ bests: {}, recent: [] });
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => {
+    const authErr = new URLSearchParams(window.location.search).get('auth_error');
+    return authErr ? `Google sign-in failed (${authErr}). Try again or use email.` : '';
+  });
   const [selectedGame, setSelectedGame] = useState(null);
 
   useEffect(() => {
@@ -28,20 +30,49 @@ export default function App() {
       .catch(() => {});
   }, []);
 
+  const mergeGuestIfPresent = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/merge-guest`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      if (res.ok) {
+        setAuth((prev) => ({ ...prev, guestId: null }));
+      }
+    } catch {
+      // Ignore merge error; will retry on next load
+    }
+  }, []);
+
   useEffect(() => {
     initDeviceTelemetry();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('auth_error')) {
+      params.delete('auth_error');
+      const clean = params.toString();
+      window.history.replaceState({}, '', `${window.location.pathname}${clean ? `?${clean}` : ''}`);
+    }
+
     fetch(`${API_BASE}/api/auth/me`, { credentials: 'include' })
       .then((r) => r.json())
-      .then((data) => {
-        setAuth({ user: data.user || null, guestId: data.guestId || null, ready: true });
-        if (data.user || data.guestId) {
+      .then(async (data) => {
+        if (data.user && data.guestId) {
+          await mergeGuestIfPresent();
+          setAuth({ user: data.user, guestId: null, ready: true });
           loadSummary();
+        } else {
+          setAuth({ user: data.user || null, guestId: data.guestId || null, ready: true });
+          if (data.user || data.guestId) {
+            loadSummary();
+          }
         }
       })
       .catch(() => {
         setAuth({ user: null, guestId: null, ready: true });
       });
-  }, [loadSummary]);
+  }, [loadSummary, mergeGuestIfPresent]);
 
   const handleGuestStart = async () => {
     setLoading(true);
@@ -53,6 +84,10 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
       });
       const data = await res.json();
+      if (!res.ok) {
+        setError(data.error || 'Could not start guest session.');
+        return;
+      }
       setAuth((prev) => ({ ...prev, guestId: data.guestId }));
       loadSummary();
     } catch {
@@ -78,7 +113,10 @@ export default function App() {
         setError(data.error || 'Authentication failed.');
         return;
       }
-      setAuth((prev) => ({ ...prev, user: data.user }));
+      if (auth.guestId) {
+        await mergeGuestIfPresent();
+      }
+      setAuth((prev) => ({ ...prev, user: data.user, guestId: null }));
       loadSummary();
     } catch {
       setError('Could not reach server. Check that it is running.');
@@ -88,37 +126,61 @@ export default function App() {
   };
 
   const handleLogout = async () => {
-    await fetch(`${API_BASE}/api/auth/logout`, {
-      method: 'POST',
-      credentials: 'include',
-    });
-    setAuth((prev) => ({ ...prev, user: null }));
-    setSummary({ bests: {}, recent: [] });
+    try {
+      const res = await fetch(`${API_BASE}/api/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+      });
+      if (!res.ok) return;
+      setAuth((prev) => ({ ...prev, user: null }));
+      setSummary({ bests: {} });
+    } catch {
+      // Keep current user state if logout request fails
+    }
   };
 
   const handleSessionSaved = useCallback(
     async (result) => {
       try {
-        await fetch(`${API_BASE}/api/sessions`, {
+        const res = await fetch(`${API_BASE}/api/sessions`, {
           method: 'POST',
           credentials: 'include',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             ...result,
-            guestId: auth.guestId,
             deviceContext: getDeviceContext(),
           }),
         });
+        if (!res.ok) {
+          return { ok: false, error: 'Could not save session to server.' };
+        }
         loadSummary();
+        return { ok: true };
       } catch {
-        // Keep local result visible even if network save fails
+        return { ok: false, error: 'Network error while saving session.' };
       }
     },
-    [auth.guestId, loadSummary]
+    [loadSummary]
   );
 
   if (!auth.ready) {
-    return null;
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        aria-busy="true"
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          color: 'var(--text-muted)',
+          fontFamily: 'var(--font-sans)',
+          fontSize: '0.9rem',
+        }}
+      >
+        Loading Memento…
+      </div>
+    );
   }
 
   if (!auth.user && !auth.guestId) {
