@@ -1,0 +1,109 @@
+.game-viewport {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background-color: var(--bg-shell);
+  transition: background-color var(--duration-base) var(--ease-out-quart);
+  overflow-x: hidden;
+}
+
+.game-viewport.is-trial-chamber {
+  background-color: var(--bg-trial);
+}
+
+.game-ambient-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(600px circle at 20% 15%, rgba(0, 114, 178, 0.16), transparent 60%),
+    radial-gradient(500px circle at 80% 85%, rgba(0, 158, 115, 0.12), transparent 60%);
+  opacity: 1;
+  transition: opacity var(--duration-base) var(--ease-out-quart);
+}
+
+.is-trial-chamber .game-ambient-glow {
+  opacity: 0;
+}
+
+.game-shell-card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 720px;
+  padding: 28px;
+}
+
+.game-shell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.game-shell-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.game-shell-subtitle {
+  margin: 4px 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.game-shell-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.game-shell-controls.is-locked {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+.game-shell-body {
+  position: relative;
+}
+
+.game-shell-footer {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.end-run-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  padding: 6px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color var(--duration-fast) var(--ease-out-quart),
+    background-color var(--duration-fast) var(--ease-out-quart);
+}
+
+.end-run-btn:hover {
+  color: var(--text-primary);
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-viewport,
+  .game-ambient-glow,
+  .end-run-btn {
+    transition: none;
+  }
+}
+

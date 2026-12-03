@@ -1,0 +1,80 @@
+.tactile-btn {
+  --btn-bg: rgba(255, 255, 255, 0.08);
+  --btn-border: var(--border-subtle);
+  --btn-text: var(--text-primary);
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--btn-border);
+  background: var(--btn-bg);
+  color: var(--btn-text);
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transform: translate3d(0, 0, 0);
+  transition: transform var(--duration-fast) var(--ease-out-quart),
+    background-color var(--duration-fast) var(--ease-out-quart),
+    border-color var(--duration-fast) var(--ease-out-quart);
+}
+
+.tactile-btn:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.tactile-btn:active:not(:disabled),
+.tactile-btn.is-pressed:not(:disabled) {
+  transform: translate3d(0, 4px, 0);
+}
+
+.tactile-btn:focus-visible {
+  outline: 2px solid var(--accent-sky);
+  outline-offset: 2px;
+}
+
+.tactile-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.tactile-btn--primary {
+  --btn-bg: var(--accent-blue);
+  --btn-border: rgba(86, 180, 233, 0.45);
+  --btn-text: #ffffff;
+}
+
+.tactile-btn--secondary {
+  --btn-bg: rgba(148, 163, 184, 0.14);
+  --btn-border: rgba(148, 163, 184, 0.25);
+  --btn-text: var(--text-primary);
+}
+
+.tactile-btn--glass {
+  --btn-bg: rgba(255, 255, 255, 0.05);
+  --btn-border: rgba(255, 255, 255, 0.14);
+  --btn-text: var(--text-primary);
+}
+
+.tactile-btn--tile {
+  --btn-bg: rgba(255, 255, 255, 0.04);
+  --btn-border: rgba(255, 255, 255, 0.12);
+  --btn-text: var(--text-primary);
+  min-height: 64px;
+  border-radius: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tactile-btn {
+    transition: none;
+  }
+}
+
