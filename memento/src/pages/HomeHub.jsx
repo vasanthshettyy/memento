@@ -3,6 +3,10 @@ import { Flame, Volume2, VolumeX, Cpu, Play, LogOut } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { MethodsPage } from './MethodsPage';
 import { soundEngine } from '../audio/soundEngine';
+
+const LeaderboardsPage = lazy(() =>
+  import('./LeaderboardsPage').then((m) => ({ default: m.LeaderboardsPage }))
+);
 import {
   getDeviceContext,
   recheckRefreshRate,
@@ -139,6 +143,7 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
           <nav className="hub-nav" aria-label="Primary">
             {[
               { id: 'hub', label: 'Hub' },
+              { id: 'leaderboards', label: 'Leaderboards' },
               { id: 'log', label: 'Lab Log' },
               { id: 'methods', label: 'Methods' },
             ].map((tab) => (
@@ -216,7 +221,11 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
         </div>
       </header>
 
-      {activeTab === 'log' ? (
+      {activeTab === 'leaderboards' ? (
+        <Suspense fallback={labLogFallback}>
+          <LeaderboardsPage isGuest={!user} />
+        </Suspense>
+      ) : activeTab === 'log' ? (
         <Suspense fallback={labLogFallback}>
           <LabLog />
         </Suspense>

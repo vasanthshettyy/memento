@@ -69,6 +69,20 @@ export function MethodsPage() {
         </div>
 
         <div>
+          <strong style={{ color: 'var(--text-primary)' }}>Server Validation &amp; Integrity</strong>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
+            Ranked runs start and finish on the server, which checks monotonic tap timestamps and wall-clock bounds before computing your score. Paused runs and tab-switched runs stay in your personal history as unranked. Input type (Mouse or Touch) is self-reported by your browser, and browser scoring raises the bar against tampering without claiming to prove human input.
+          </p>
+        </div>
+
+        <div>
+          <strong style={{ color: 'var(--text-primary)' }}>Why Stroop Is Unranked</strong>
+          <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
+            Color perception varies across displays, lighting, and color-vision profiles, so Stroop tracks your personal trends and community distribution without a competitive leaderboard.
+          </p>
+        </div>
+
+        <div>
           <strong style={{ color: 'var(--text-primary)' }}>Limits</strong>
           <p style={{ margin: '4px 0 0', color: 'var(--text-muted)' }}>
             These tasks track your personal baseline over time. They do not measure IQ, diagnose conditions, or replace clinical testing.
