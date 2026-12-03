@@ -2,7 +2,8 @@ import mongoose from 'mongoose';
 
 const userSchema = new mongoose.Schema({
   googleId: { type: String, unique: true, sparse: true },
-  email: { type: String, trim: true, lowercase: true },
+  email: { type: String, trim: true, lowercase: true, unique: true, sparse: true },
+  passwordHash: { type: String, select: false },
   name: { type: String, trim: true },
   avatar: { type: String },
   guestIds: { type: [String], default: [] },

@@ -28,6 +28,30 @@ function getCallbackUrl(req) {
   return `${base}/api/auth/google/callback`;
 }
 
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, stored) {
+  if (!stored || !stored.includes(':')) return false;
+  const [salt, key] = stored.split(':');
+  const derived = crypto.scryptSync(password, salt, 64);
+  const keyBuf = Buffer.from(key, 'hex');
+  return keyBuf.length === derived.length && crypto.timingSafeEqual(keyBuf, derived);
+}
+
+function formatUser(user) {
+  return {
+    id: user._id,
+    email: user.email,
+    name: user.name,
+    avatar: user.avatar,
+    streak: user.streak,
+  };
+}
+
 export function readAuthUser(req) {
   const token = req.cookies?.[COOKIE_NAME];
   if (!token) return null;
@@ -112,6 +136,62 @@ router.get('/google/callback', async (req, res) => {
   } catch (err) {
     console.error('Google OAuth callback error:', err);
     res.redirect(`${clientUrl}?auth_error=oauth_failed`);
+  }
+});
+
+router.post('/signup', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const name = String(req.body?.name || '').trim();
+
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ error: 'Enter a valid email address.' });
+    }
+    if (password.length < 6) {
+      return res.status(400).json({ error: 'Password must be at least 6 characters.' });
+    }
+
+    const existing = await User.findOne({ email });
+    if (existing) {
+      return res.status(409).json({ error: 'An account with this email already exists.' });
+    }
+
+    const user = await User.create({
+      email,
+      name: name || email.split('@')[0],
+      passwordHash: hashPassword(password),
+    });
+
+    const token = jwt.sign({ userId: user._id.toString() }, getJwtSecret(), { expiresIn: '30d' });
+    res.cookie(COOKIE_NAME, token, cookieOptions());
+    res.status(201).json({ user: formatUser(user) });
+  } catch (err) {
+    console.error('Signup error:', err);
+    res.status(500).json({ error: 'Could not create account.' });
+  }
+});
+
+router.post('/login', async (req, res) => {
+  try {
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password are required.' });
+    }
+
+    const user = await User.findOne({ email }).select('+passwordHash');
+    if (!user || !verifyPassword(password, user.passwordHash)) {
+      return res.status(401).json({ error: 'Invalid email or password.' });
+    }
+
+    const token = jwt.sign({ userId: user._id.toString() }, getJwtSecret(), { expiresIn: '30d' });
+    res.cookie(COOKIE_NAME, token, cookieOptions());
+    res.json({ user: formatUser(user) });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ error: 'Could not sign in.' });
   }
 });
 
