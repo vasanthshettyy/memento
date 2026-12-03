@@ -1,14 +1,36 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
 import { Session } from '../models/Session.js';
+import { Record } from '../models/Record.js';
 import { User } from '../models/User.js';
 import { readAuthUser } from './auth.js';
+import {
+  buildBoardKey,
+  parseFinishPayload,
+  PROTOCOL_VERSIONS,
+  SCORING_VERSION,
+  startSessionSchema,
+  validateAndScoreFinish,
+} from '../utils/sessionValidator.js';
 
 const router = Router();
 
-const VALID_GAMES = new Set(['number_grid', 'glow_fish', 'pair_match', 'stroop_test']);
 const VALID_STATUSES = new Set(['completed', 'aborted', 'invalid_tab_blur']);
 const GUEST_TTL_MS = 14 * 24 * 60 * 60 * 1000;
+
+const startAttempts = new Map();
+function checkStartRateLimit(ownerKey) {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const entry = startAttempts.get(ownerKey) || { count: 0, resetAt: now + windowMs };
+  if (now > entry.resetAt) {
+    entry.count = 0;
+    entry.resetAt = now + windowMs;
+  }
+  entry.count += 1;
+  startAttempts.set(ownerKey, entry);
+  return entry.count <= 25;
+}
 
 function isSameUtcDay(a, b) {
   return (
@@ -23,28 +45,40 @@ function isYesterdayUtc(prev, now) {
   return isSameUtcDay(prev, yesterday);
 }
 
-function sanitizeMetrics(raw = {}) {
+async function updateStreak(userId) {
+  const user = await User.findById(userId);
+  if (!user) return;
+  const now = new Date();
+  const last = user.streak?.lastPlayedDate ? new Date(user.streak.lastPlayedDate) : null;
+  let current = user.streak?.current || 0;
+
+  if (!last) {
+    current = 1;
+  } else if (!isSameUtcDay(last, now)) {
+    current = isYesterdayUtc(last, now) ? current + 1 : 1;
+  }
+
+  const longest = Math.max(user.streak?.longest || 0, current);
+  user.streak = { current, longest, lastPlayedDate: now };
+  await user.save();
+}
+
+function getOwner(req) {
+  const auth = readAuthUser(req);
+  const userId = auth?.userId || null;
+  const signedGuest = req.signedCookies?.memento_guest;
+  const guestId =
+    typeof signedGuest === 'string' && signedGuest.startsWith('guest_') ? signedGuest : null;
+  return { userId, guestId };
+}
+
+function sanitizeStroopMetrics(raw = {}) {
   const out = {};
   if (typeof raw.totalTimeMs === 'number' && raw.totalTimeMs >= 0 && raw.totalTimeMs <= 3600000) {
     out.totalTimeMs = Math.round(raw.totalTimeMs);
   }
   if (typeof raw.meanIntervalMs === 'number' && raw.meanIntervalMs >= 0 && raw.meanIntervalMs <= 60000) {
     out.meanIntervalMs = Math.round(raw.meanIntervalMs);
-  }
-  if (typeof raw.maxReliableSpan === 'number' && raw.maxReliableSpan >= 0 && raw.maxReliableSpan <= 9) {
-    out.maxReliableSpan = Math.round(raw.maxReliableSpan);
-  }
-  if (typeof raw.meanInterTapMs === 'number' && raw.meanInterTapMs >= 0 && raw.meanInterTapMs <= 60000) {
-    out.meanInterTapMs = Math.round(raw.meanInterTapMs);
-  }
-  if (typeof raw.meanSpatialErrorPx === 'number' && raw.meanSpatialErrorPx >= 0 && raw.meanSpatialErrorPx <= 2000) {
-    out.meanSpatialErrorPx = Math.round(raw.meanSpatialErrorPx);
-  }
-  if (typeof raw.moves === 'number' && raw.moves >= 0 && raw.moves <= 1000) {
-    out.moves = Math.round(raw.moves);
-  }
-  if (typeof raw.pairs === 'number' && raw.pairs >= 0 && raw.pairs <= 50) {
-    out.pairs = Math.round(raw.pairs);
   }
   if (typeof raw.errors === 'number' && raw.errors >= 0 && raw.errors <= 1000) {
     out.errors = Math.round(raw.errors);
@@ -61,14 +95,178 @@ function sanitizeMetrics(raw = {}) {
   return out;
 }
 
+// Ranked games: Step 1 — /start
+router.post('/start', async (req, res) => {
+  try {
+    const { userId, guestId } = getOwner(req);
+    if (!userId && !guestId) {
+      return res.status(401).json({ error: 'Active session or guest cookie required' });
+    }
+
+    const ownerKey = userId || guestId;
+    if (!checkStartRateLimit(ownerKey)) {
+      return res.status(429).json({ error: 'Too many run starts. Wait a moment.' });
+    }
+
+    const parsed = startSessionSchema.safeParse(req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid start payload' });
+    }
+
+    const { gameType, mode, seed, deviceContext } = parsed.data;
+    const protocolVersion = PROTOCOL_VERSIONS[gameType];
+    const boardKey = buildBoardKey(gameType, mode, deviceContext.inputType, protocolVersion);
+    const ownerFilter = userId ? { userId } : { guestId, userId: null };
+
+    await Session.updateMany(
+      { ...ownerFilter, gameType, status: 'started' },
+      { $set: { status: 'aborted' } }
+    );
+
+    const serverStartedAt = new Date();
+    const session = await Session.create({
+      userId,
+      guestId,
+      gameType,
+      mode,
+      protocolVersion,
+      scoringVersion: SCORING_VERSION,
+      boardKey,
+      deviceContext,
+      status: 'started',
+      serverStartedAt,
+      validity: { valid: false, reasons: [] },
+      metrics: typeof seed === 'number' ? { seed } : {},
+      guestExpiresAt: userId ? null : new Date(Date.now() + GUEST_TTL_MS),
+    });
+
+    res.status(201).json({
+      sessionId: session._id,
+      serverStartedAt,
+      boardKey,
+    });
+  } catch (err) {
+    console.error('Failed to start session:', err);
+    res.status(500).json({ error: 'Failed to start session' });
+  }
+});
+
+// Ranked games: Step 2 — /finish
+router.post('/:id/finish', async (req, res) => {
+  try {
+    const { userId, guestId } = getOwner(req);
+    if (!userId && !guestId) {
+      return res.status(401).json({ error: 'Active session or guest cookie required' });
+    }
+
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ error: 'Invalid session ID' });
+    }
+
+    const ownerFilter = userId ? { userId } : { guestId, userId: null };
+    const existing = await Session.findOne({ _id: req.params.id, ...ownerFilter }).lean();
+    if (!existing) {
+      return res.status(404).json({ error: 'Session not found' });
+    }
+    if (existing.status !== 'started') {
+      return res.status(409).json({ error: 'Session already finished' });
+    }
+
+    const parsed = parseFinishPayload(existing.gameType, req.body);
+    if (!parsed.success) {
+      return res.status(400).json({ error: parsed.error.issues[0]?.message || 'Invalid finish payload' });
+    }
+
+    const now = new Date();
+    const result = validateAndScoreFinish({ session: existing, payload: parsed.data, now });
+
+    const updated = await Session.findOneAndUpdate(
+      { _id: existing._id, status: 'started', ...ownerFilter },
+      {
+        $set: {
+          status: result.status,
+          serverFinishedAt: now,
+          score: result.score,
+          validity: result.validity,
+          metrics: { ...existing.metrics, ...result.metrics },
+          trials: parsed.data.events,
+        },
+      },
+      { new: true }
+    );
+
+    if (!updated) {
+      return res.status(409).json({ error: 'Session already finished' });
+    }
+
+    if (result.validity.valid && userId) {
+      await updateStreak(userId);
+    }
+
+    if (userId && result.validity.valid && typeof result.score === 'number') {
+      const isHigherBetter = existing.gameType === 'glow_fish';
+      const betterExpr = isHigherBetter
+        ? { $gt: [result.score, '$bestScore'] }
+        : { $lt: [result.score, '$bestScore'] };
+
+      const isNewOrBetter = {
+        $or: [
+          { $eq: [{ $ifNull: ['$bestScore', null] }, null] },
+          betterExpr,
+        ],
+      };
+
+      const pipeline = [
+        {
+          $set: {
+            userId: new mongoose.Types.ObjectId(userId),
+            boardKey: existing.boardKey,
+            gameType: existing.gameType,
+            mode: existing.mode,
+            inputType: existing.deviceContext?.inputType || 'unknown',
+            scoringVersion: existing.scoringVersion || SCORING_VERSION,
+            runs: { $add: [{ $ifNull: ['$runs', 0] }, 1] },
+            bestSessionId: {
+              $cond: [isNewOrBetter, updated._id, '$bestSessionId'],
+            },
+            achievedAt: {
+              $cond: [isNewOrBetter, '$$NOW', '$achievedAt'],
+            },
+            bestScore: {
+              $cond: [isNewOrBetter, result.score, '$bestScore'],
+            },
+          },
+        },
+      ];
+
+      try {
+        await Record.updateOne({ userId, boardKey: existing.boardKey }, pipeline, { upsert: true });
+      } catch (err) {
+        if (err?.code === 11000) {
+          await Record.updateOne({ userId, boardKey: existing.boardKey }, pipeline, { upsert: false });
+        } else {
+          throw err;
+        }
+      }
+    }
+
+    res.json({
+      sessionId: updated._id,
+      status: updated.status,
+      score: updated.score,
+      validity: updated.validity,
+      metrics: updated.metrics,
+    });
+  } catch (err) {
+    console.error('Failed to finish session:', err);
+    res.status(500).json({ error: 'Failed to finish session' });
+  }
+});
+
+// Unranked personal-stats route (Stroop Test)
 router.post('/', async (req, res) => {
   try {
-    const auth = readAuthUser(req);
-    const userId = auth?.userId || null;
-    const cookieGuest = req.cookies?.memento_guest;
-    const guestId =
-      typeof cookieGuest === 'string' && cookieGuest.startsWith('guest_') ? cookieGuest : null;
-
+    const { userId, guestId } = getOwner(req);
     if (!userId && !guestId) {
       return res.status(401).json({ error: 'Active session or guest cookie required' });
     }
@@ -76,7 +274,7 @@ router.post('/', async (req, res) => {
     const {
       gameType,
       mode,
-      protocolVersion = 'v1.0',
+      protocolVersion = 'st-v1.0',
       seed,
       deviceContext = {},
       status = 'completed',
@@ -84,13 +282,13 @@ router.post('/', async (req, res) => {
       trials = [],
     } = req.body || {};
 
-    if (!VALID_GAMES.has(gameType) || typeof mode !== 'string' || !mode) {
-      return res.status(400).json({ error: 'Valid gameType and mode are required' });
+    if (gameType !== 'stroop_test' || typeof mode !== 'string' || !mode) {
+      return res.status(400).json({ error: 'Use /start and /finish for ranked games' });
     }
 
     const safeStatus = VALID_STATUSES.has(status) ? status : 'completed';
     const safeTrials = Array.isArray(trials) ? trials.slice(0, 500) : [];
-    const safeMetrics = sanitizeMetrics(metrics);
+    const safeMetrics = sanitizeStroopMetrics(metrics);
     if (typeof seed === 'number') safeMetrics.seed = seed;
 
     const session = await Session.create({
@@ -107,28 +305,14 @@ router.post('/', async (req, res) => {
         userAgent: String(deviceContext.userAgent || '').slice(0, 256),
       },
       status: safeStatus,
+      validity: { valid: false, reasons: ['unranked_stroop'] },
       metrics: safeMetrics,
       trials: safeTrials,
       guestExpiresAt: userId ? null : new Date(Date.now() + GUEST_TTL_MS),
     });
 
     if (safeStatus === 'completed' && userId) {
-      const user = await User.findById(userId);
-      if (user) {
-        const now = new Date();
-        const last = user.streak?.lastPlayedDate ? new Date(user.streak.lastPlayedDate) : null;
-        let current = user.streak?.current || 0;
-
-        if (!last) {
-          current = 1;
-        } else if (!isSameUtcDay(last, now)) {
-          current = isYesterdayUtc(last, now) ? current + 1 : 1;
-        }
-
-        const longest = Math.max(user.streak?.longest || 0, current);
-        user.streak = { current, longest, lastPlayedDate: now };
-        await user.save();
-      }
+      await updateStreak(userId);
     }
 
     res.status(201).json({ sessionId: session._id });
@@ -140,10 +324,7 @@ router.post('/', async (req, res) => {
 
 router.get('/summary', async (req, res) => {
   try {
-    const auth = readAuthUser(req);
-    const userId = auth?.userId || null;
-    const guestId = req.cookies?.memento_guest || null;
-
+    const { userId, guestId } = getOwner(req);
     if (!userId && !guestId) {
       return res.json({ bests: {} });
     }
@@ -202,10 +383,7 @@ router.get('/summary', async (req, res) => {
 
 router.get('/history', async (req, res) => {
   try {
-    const auth = readAuthUser(req);
-    const userId = auth?.userId || null;
-    const guestId = req.cookies?.memento_guest || null;
-
+    const { userId, guestId } = getOwner(req);
     if (!userId && !guestId) {
       return res.json({ sessions: [] });
     }
@@ -219,7 +397,7 @@ router.get('/history', async (req, res) => {
     const skip = Math.max(0, Number(req.query.skip) || 0);
 
     const sessions = await Session.find(filter)
-      .select('gameType mode status deviceContext.inputType metrics createdAt')
+      .select('gameType mode status deviceContext.inputType metrics score validity createdAt')
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit)

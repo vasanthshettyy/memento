@@ -65,11 +65,23 @@ async function verifyPassword(password, stored) {
   return keyBuf.length === derived.length && crypto.timingSafeEqual(keyBuf, derived);
 }
 
+function generateHandle(name) {
+  const first = String(name || '')
+    .trim()
+    .split(/\s+/)[0]
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .slice(0, 14);
+  const base = first || 'Player';
+  const hex = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `${base}#${hex}`;
+}
+
 function formatUser(user) {
   return {
     id: user._id,
     email: user.email,
     name: user.name,
+    handle: user.handle,
     avatar: user.avatar,
     streak: user.streak,
   };
@@ -157,6 +169,7 @@ router.get('/google/callback', async (req, res) => {
       user.googleId = user.googleId || profile.id;
       if (email && !user.email) user.email = email;
       if (profile.name && !user.name) user.name = profile.name;
+      if (!user.handle) user.handle = generateHandle(user.name || profile.name);
       if (profile.picture) user.avatar = profile.picture;
       await user.save();
     } else {
@@ -164,6 +177,7 @@ router.get('/google/callback', async (req, res) => {
         googleId: profile.id,
         email,
         name: profile.name,
+        handle: generateHandle(profile.name),
         avatar: profile.picture,
       });
     }
@@ -201,9 +215,11 @@ router.post('/signup', async (req, res) => {
       return res.status(409).json({ error: 'An account with this email already exists.' });
     }
 
+    const displayName = name || email.split('@')[0];
     const user = await User.create({
       email,
-      name: name || email.split('@')[0],
+      name: displayName,
+      handle: generateHandle(displayName),
       passwordHash: await hashPassword(password),
     });
 
@@ -243,13 +259,13 @@ router.post('/login', async (req, res) => {
 });
 
 router.post('/guest', (req, res) => {
-  const existing = req.cookies?.[GUEST_COOKIE];
+  const existing = req.signedCookies?.[GUEST_COOKIE];
   const guestId =
     typeof existing === 'string' && existing.startsWith('guest_')
       ? existing
       : `guest_${crypto.randomUUID()}`;
 
-  res.cookie(GUEST_COOKIE, guestId, cookieOptions());
+  res.cookie(GUEST_COOKIE, guestId, { ...cookieOptions(), signed: true });
   res.json({ guestId });
 });
 
@@ -260,7 +276,7 @@ router.post('/merge-guest', async (req, res) => {
       return res.status(401).json({ error: 'Authentication required' });
     }
 
-    const guestId = req.cookies?.[GUEST_COOKIE] || req.body?.guestId;
+    const guestId = req.signedCookies?.[GUEST_COOKIE];
     if (!guestId || typeof guestId !== 'string' || !guestId.startsWith('guest_')) {
       return res.json({ mergedCount: 0 });
     }
@@ -285,15 +301,20 @@ router.post('/merge-guest', async (req, res) => {
 router.get('/me', async (req, res) => {
   try {
     const payload = readAuthUser(req);
-    const guestId = req.cookies?.[GUEST_COOKIE] || null;
+    const guestId = req.signedCookies?.[GUEST_COOKIE] || null;
 
     if (!payload?.userId) {
       return res.json({ user: null, guestId });
     }
 
-    const user = await User.findById(payload.userId).lean();
+    const user = await User.findById(payload.userId);
     if (!user) {
       return res.json({ user: null, guestId });
+    }
+
+    if (!user.handle) {
+      user.handle = generateHandle(user.name);
+      await user.save();
     }
 
     res.json({ user: formatUser(user), guestId });

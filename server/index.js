@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
 import sessionRoutes from './routes/sessions.js';
 import benchmarkRoutes from './routes/benchmarks.js';
+import leaderboardRoutes from './routes/leaderboards.js';
 
 dotenv.config();
 
@@ -22,7 +23,7 @@ app.use((req, res, next) => {
 });
 
 app.use(cors({ origin: process.env.CLIENT_URL || 'http://localhost:5173', credentials: true }));
-app.use(cookieParser());
+app.use(cookieParser(process.env.COOKIE_SECRET || process.env.JWT_SECRET));
 app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => {
@@ -33,6 +34,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/benchmarks', benchmarkRoutes);
+app.use('/api/leaderboards', leaderboardRoutes);
 
 app.use((req, res) => {
   res.status(404).json({ error: 'Not found' });

@@ -15,8 +15,17 @@ const sessionSchema = new mongoose.Schema({
   },
   status: {
     type: String,
-    enum: ['completed', 'aborted', 'invalid_tab_blur'],
+    enum: ['started', 'completed', 'aborted', 'invalid_tab_blur'],
     default: 'completed',
+  },
+  serverStartedAt: { type: Date },
+  serverFinishedAt: { type: Date },
+  scoringVersion: { type: String },
+  boardKey: { type: String },
+  score: { type: Number },
+  validity: {
+    valid: { type: Boolean, default: false },
+    reasons: { type: [String], default: [] },
   },
   metrics: { type: mongoose.Schema.Types.Mixed, default: {} },
   trials: { type: [mongoose.Schema.Types.Mixed], default: [] },
