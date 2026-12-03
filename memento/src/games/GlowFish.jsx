@@ -226,7 +226,7 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
 
       const nextStrikes = strikes + 1;
       if (nextStrikes >= 2) {
-        finishRun('completed');
+        finishRun(maxSpanRef.current > 0 ? 'completed' : 'aborted');
       } else {
         setStrikes(nextStrikes);
         setPhase('between');
@@ -264,7 +264,7 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
       </div>
 
       <div className={`gf-stage ${isIsolated ? 'is-isolated' : ''}`}>
-        <svg viewBox="0 0 480 340" className="gf-svg" role="img" aria-label="Glow Fish underwater stage">
+        <svg viewBox="0 0 480 340" className="gf-svg" role="group" aria-label="Glow Fish underwater stage">
           <defs>
             <radialGradient id="gfGlow" cx="50%" cy="50%" r="50%">
               <stop offset="0%" stopColor="#ffffff" stopOpacity="0.45" />
@@ -307,6 +307,9 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
             return (
               <g
                 key={fish.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Fish ${fish.id + 1}`}
                 style={{
                   '--dx': fish.dx,
                   '--dy': fish.dy,
@@ -315,6 +318,12 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
                 }}
                 className={`gf-fish-group ${isLit ? 'is-lit' : ''} ${fbClass}`.trim()}
                 onPointerDown={handleFishTap(fish.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    handleFishTap(fish.id)(e);
+                  }
+                }}
               >
                 <circle
                   cx={fish.cx}

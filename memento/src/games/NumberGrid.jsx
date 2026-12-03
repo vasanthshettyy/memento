@@ -23,6 +23,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   const studyDuration = STUDY_MS[size] || 6000;
 
   const [phase, setPhase] = useState(isRecall ? 'study' : 'play');
+  const [restartCount, setRestartCount] = useState(0);
   const [paused, setPaused] = useState(false);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [studyLeftMs, setStudyLeftMs] = useState(studyDuration);
@@ -66,7 +67,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   useEffect(() => {
     if (phase !== 'study' || paused) return undefined;
     const startedAt = performance.now();
-    const initialLeft = studyLeftMs;
+    const initialLeft = studyDuration;
     const id = setInterval(() => {
       const left = Math.max(0, initialLeft - (performance.now() - startedAt));
       setStudyLeftMs(left);
@@ -76,7 +77,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
       }
     }, 60);
     return () => clearInterval(id);
-  }, [phase, paused]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [phase, paused, restartCount, studyDuration]);
 
   useEffect(() => {
     const handleVisibility = () => {
@@ -107,6 +108,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
   const handleRestart = () => {
     setSeed(Math.floor(Math.random() * 2147483647));
     setPhase(isRecall ? 'study' : 'play');
+    setRestartCount((c) => c + 1);
     setPaused(false);
     setElapsedMs(0);
     setStudyLeftMs(studyDuration);
@@ -246,6 +248,7 @@ export function NumberGrid({ mode = 'schulte', size = 25, onComplete }) {
               <TactileButton
                 key={num}
                 variant="tile"
+                sound={false}
                 onPress={handleTilePress(num)}
                 className={`ng-tile ${!isRevealed ? 'is-hidden-face' : ''} ${flashClass}`.trim()}
                 aria-label={isRevealed ? `Number ${num}` : 'Hidden tile'}

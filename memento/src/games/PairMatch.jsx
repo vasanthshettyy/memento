@@ -8,7 +8,6 @@ import {
   Moon,
   RotateCcw,
   Share2,
-  SlidersHorizontal,
   Square,
   Star,
   Sun,
@@ -43,14 +42,11 @@ const BOARD_CONFIG = {
 };
 
 export function PairMatch({
-  initialTheme = 'shapes',
-  initialBoard = '4x4',
+  theme = 'shapes',
+  board = '4x4',
   bestTimeMs = null,
   onComplete,
 }) {
-  const [theme, setTheme] = useState(initialTheme);
-  const [board, setBoard] = useState(initialBoard);
-  const [showSettings, setShowSettings] = useState(false);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 2147483647));
 
   const config = BOARD_CONFIG[board] || BOARD_CONFIG['4x4'];
@@ -70,6 +66,7 @@ export function PairMatch({
   const [copied, setCopied] = useState(false);
 
   const startRef = useRef(null);
+  const flippedRef = useRef([]);
   const lockRef = useRef(false);
   const errorsRef = useRef(0);
   const trialsRef = useRef([]);
@@ -109,10 +106,9 @@ export function PairMatch({
     return () => document.removeEventListener('visibilitychange', onVis);
   }, [theme, board, seed, moves, onComplete]);
 
-  const resetBoard = (nextTheme = theme, nextBoard = board) => {
-    setTheme(nextTheme);
-    setBoard(nextBoard);
+  const resetBoard = () => {
     setSeed(Math.floor(Math.random() * 2147483647));
+    flippedRef.current = [];
     setFlipped([]);
     setMatched([]);
     setMoves(0);
@@ -126,16 +122,20 @@ export function PairMatch({
 
   const handleCardPress = (card) => ({ timestamp }) => {
     if (lockRef.current || finishedRef.current) return;
-    if (flipped.includes(card.index) || matched.includes(card.pairId)) return;
+    if (flippedRef.current.includes(card.index) || matched.includes(card.pairId)) return;
 
     if (startRef.current === null) {
       startRef.current = timestamp;
     }
 
-    const nextFlipped = [...flipped, card.index];
+    const nextFlipped = [...flippedRef.current, card.index];
+    flippedRef.current = nextFlipped;
     setFlipped(nextFlipped);
 
-    if (nextFlipped.length < 2) return;
+    if (nextFlipped.length < 2) {
+      soundEngine.playTap();
+      return;
+    }
 
     const nextMoves = moves + 1;
     setMoves(nextMoves);
@@ -154,6 +154,7 @@ export function PairMatch({
 
     if (isMatch) {
       const nextMatched = [...matched, card.pairId];
+      flippedRef.current = [];
       setMatched(nextMatched);
       setFlipped([]);
       lockRef.current = false;
@@ -186,6 +187,7 @@ export function PairMatch({
       errorsRef.current += 1;
       soundEngine.playError();
       setTimeout(() => {
+        flippedRef.current = [];
         setFlipped([]);
         lockRef.current = false;
       }, 650);
@@ -218,19 +220,11 @@ export function PairMatch({
         <div className="pm-actions">
           <TactileButton
             variant="glass"
-            onPress={() => resetBoard(theme, board)}
+            onPress={resetBoard}
             className="pm-action-btn"
           >
             <RotateCcw size={14} />
             Reset
-          </TactileButton>
-          <TactileButton
-            variant="glass"
-            onPress={() => setShowSettings((s) => !s)}
-            className="pm-action-btn"
-          >
-            <SlidersHorizontal size={14} />
-            Settings
           </TactileButton>
           <TactileButton
             variant="glass"
@@ -267,35 +261,6 @@ export function PairMatch({
         </span>
       </div>
 
-      {showSettings && (
-        <div className="pm-settings-bar">
-          <div className="pill-group">
-            {['shapes', 'numbers', 'letters'].map((t) => (
-              <button
-                key={t}
-                type="button"
-                className={`mode-pill ${theme === t ? 'is-selected' : ''}`}
-                onClick={() => resetBoard(t, board)}
-              >
-                {t.charAt(0).toUpperCase() + t.slice(1)}
-              </button>
-            ))}
-          </div>
-          <div className="pill-group">
-            {Object.entries(BOARD_CONFIG).map(([key, val]) => (
-              <button
-                key={key}
-                type="button"
-                className={`mode-pill ${board === key ? 'is-selected' : ''}`}
-                onClick={() => resetBoard(theme, key)}
-              >
-                {val.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
       <div className={`pm-grid pm-grid--${config.cols}`}>
         {cards.map((card) => {
           const isMatched = matched.includes(card.pairId);
@@ -304,6 +269,7 @@ export function PairMatch({
             <div key={card.index} className="pm-card-outer">
               <TactileButton
                 variant="tile"
+                sound={false}
                 onPress={handleCardPress(card)}
                 className={`pm-card-btn ${isMatched ? 'is-matched' : isFlipped ? 'is-flipped' : ''}`.trim()}
                 aria-label={isFlipped ? `Card ${card.pairId + 1}` : 'Face-down card'}
@@ -317,4 +283,3 @@ export function PairMatch({
     </div>
   );
 }
-
