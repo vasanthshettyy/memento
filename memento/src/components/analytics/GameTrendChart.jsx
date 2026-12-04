@@ -45,7 +45,7 @@ function TrendTooltip({ active, payload, metricLabel }) {
   );
 }
 
-export function GameTrendChart({ gameType, sessions = [], onSelectSession }) {
+export function GameTrendChart({ gameType, sessions = [], onSelectSession, embedded = false }) {
   const options = METRICS_BY_GAME[gameType] || METRICS_BY_GAME.number_grid;
   const [metricId, setMetricId] = useState(options[0].id);
   const activeMetric = options.find((o) => o.id === metricId) || options[0];
@@ -81,9 +81,9 @@ export function GameTrendChart({ gameType, sessions = [], onSelectSession }) {
   }, [sessions, activeMetric]);
 
   return (
-    <div className="an-card">
+    <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
       <div className="an-header">
-        <h3 className="an-title">Attempt Trend</h3>
+        {!embedded && <h3 className="an-title">Attempt Trend</h3>}
         <span className="an-caption">{points.length} completed runs</span>
       </div>
 
@@ -104,7 +104,7 @@ export function GameTrendChart({ gameType, sessions = [], onSelectSession }) {
         <div className="an-empty">Complete a run to plot your trend.</div>
       ) : (
         <div className="an-chart-wrap">
-          <ResponsiveContainer width="100%" height={200}>
+          <ResponsiveContainer width="100%" height={embedded ? 175 : 200}>
             <AreaChart
               data={points}
               onClick={(state) => {

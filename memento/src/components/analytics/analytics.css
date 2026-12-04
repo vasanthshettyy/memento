@@ -190,6 +190,14 @@
     border-radius: 14px;
   }
 
+  .an-card--embedded {
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    border-radius: 0;
+  }
+
   .lb-table tbody tr:hover,
   .lab-table tbody tr:hover {
     background: rgba(255, 255, 255, 0.03);

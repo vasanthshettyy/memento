@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Play, RotateCcw, Square, Trophy } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { NumberGrid } from '../games/NumberGrid';
@@ -66,6 +66,11 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
   const [inputType, setInputType] = useState(() => getDeviceContext().inputType);
   const gridSizes = getGridSizeOptions(getDeviceContext().viewportWidth);
 
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, []);
+
   useEffect(() => {
     return subscribeDeviceContext((ctx) => setInputType(ctx.inputType));
   }, []);
@@ -79,6 +84,11 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
       .catch(() => setHistory([]))
       .finally(() => setLoadingHistory(false));
   }, [initialConfig.gameType]);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, []);
 
   useEffect(() => {
     loadHistory();
@@ -172,7 +182,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
     (s) => s.deviceContext?.inputType === boardInputType
   );
   const trendSessions = inputFilteredHistory.length > 0 ? inputFilteredHistory : modeHistory;
-  const visibleHistory = showAllHistory ? modeHistory.slice(0, 20) : modeHistory.slice(0, 5);
+  const visibleHistory = showAllHistory ? modeHistory.slice(0, 20) : modeHistory.slice(0, 4);
 
   return (
     <div className="game-page">
@@ -622,6 +632,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             {chartTab === 'trend' ? (
               <Suspense fallback={<GlassShimmer variant="chart" />}>
                 <GameTrendChart
+                  embedded
                   gameType={initialConfig.gameType}
                   sessions={trendSessions}
                   onSelectSession={(sid) => {
@@ -634,6 +645,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             ) : (
               <Suspense fallback={<GlassShimmer variant="chart" />}>
                 <CommunityDistributionChart
+                  embedded
                   gameType={initialConfig.gameType}
                   mode={currentModeStr}
                   inputType={boardInputType}
@@ -726,7 +738,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                     </table>
                   </div>
 
-                  {modeHistory.length > 5 && (
+                  {modeHistory.length > 4 && (
                     <button
                       type="button"
                       className="an-pill"
@@ -740,6 +752,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
               )
             ) : (
               <GameLeaderboard
+                embedded
                 gameType={initialConfig.gameType}
                 mode={currentModeStr}
                 inputType={boardInputType}
@@ -826,7 +839,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                   </table>
                 </div>
 
-                {modeHistory.length > 5 && (
+                {modeHistory.length > 4 && (
                   <button
                     type="button"
                     className="an-pill"
@@ -841,6 +854,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
           ) : mobileDockTab === 'trend' ? (
             <Suspense fallback={<GlassShimmer variant="chart" />}>
               <GameTrendChart
+                embedded
                 gameType={initialConfig.gameType}
                 sessions={trendSessions}
                 onSelectSession={(sid) => {
@@ -853,6 +867,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
           ) : mobileDockTab === 'dist' ? (
             <Suspense fallback={<GlassShimmer variant="chart" />}>
               <CommunityDistributionChart
+                embedded
                 gameType={initialConfig.gameType}
                 mode={currentModeStr}
                 inputType={boardInputType}
@@ -861,6 +876,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             </Suspense>
           ) : (
             <GameLeaderboard
+              embedded
               gameType={initialConfig.gameType}
               mode={currentModeStr}
               inputType={boardInputType}

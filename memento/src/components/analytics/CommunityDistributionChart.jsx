@@ -36,7 +36,7 @@ function findNearestLabel(bins, target) {
   return best.label;
 }
 
-export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse', refreshKey = 0 }) {
+export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse', refreshKey = 0, embedded = false }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -71,9 +71,9 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
 
   if (!data || !data.readyForCurve) {
     return (
-      <div className="an-card">
+      <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
         <div className="an-header">
-          <h3 className="an-title">Score Distribution</h3>
+          {!embedded && <h3 className="an-title">Score Distribution</h3>}
           <span className="an-caption">{data?.n ?? 0} runs</span>
         </div>
         <div className="an-empty">
@@ -90,9 +90,9 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
   const isDiscrete = gameType === 'glow_fish';
 
   return (
-    <div className="an-card">
+    <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
       <div className="an-header">
-        <h3 className="an-title">Score Distribution</h3>
+        {!embedded && <h3 className="an-title">Score Distribution</h3>}
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <span className="an-caption">{n} runs</span>
           {!readyForPercentile && <span className="an-badge">Warming up (&lt;30 runs)</span>}
@@ -105,7 +105,7 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
       </div>
 
       <div className="an-chart-wrap">
-        <ResponsiveContainer width="100%" height={200}>
+        <ResponsiveContainer width="100%" height={embedded ? 175 : 200}>
           {isDiscrete ? (
             <BarChart data={bins}>
               <XAxis dataKey="label" stroke="#8e929b" fontSize={11} />

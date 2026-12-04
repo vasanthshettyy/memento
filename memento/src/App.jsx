@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import { AuthGate } from './pages/AuthGate';
 import { HomeHub } from './pages/HomeHub';
 import { GamePage } from './pages/GamePage';
@@ -17,6 +17,11 @@ export default function App() {
     return authErr ? `Google sign-in failed (${authErr}). Try again or use email.` : '';
   });
   const [selectedGame, setSelectedGame] = useState(null);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, [selectedGame]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -38,6 +43,11 @@ export default function App() {
       });
   }, []);
 
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, [selectedGame]);
+
   useEffect(() => {
     if (auth.ready) return;
     const timer = window.setTimeout(() => setSlowBoot(true), 3500);
@@ -58,6 +68,11 @@ export default function App() {
       // Ignore merge error; will retry on next load
     }
   }, []);
+
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, [selectedGame]);
 
   useEffect(() => {
     initDeviceTelemetry();

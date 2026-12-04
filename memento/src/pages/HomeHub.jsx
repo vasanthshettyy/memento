@@ -196,6 +196,11 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
   }, []);
 
   useLayoutEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
+    document.documentElement.scrollTop = 0;
+  }, [activeTab]);
+
+  useLayoutEffect(() => {
     const measure = () => {
       const btn = navTabRefs.current[activeTab];
       if (!btn) return;

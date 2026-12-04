@@ -32,6 +32,7 @@ export function GameLeaderboard({
   isGuest = false,
   onPromptSignIn,
   onTotalChange,
+  embedded = false,
 }) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -80,10 +81,10 @@ export function GameLeaderboard({
   const myEntryOnPage = entries.some((e) => e.isMe);
 
   return (
-    <div className="an-card">
+    <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
       <div className="an-header">
         <div>
-          <h3 className="an-title">Leaderboard</h3>
+          {!embedded && <h3 className="an-title">Leaderboard</h3>}
           <span className="an-caption">
             {data?.totalPlayers ?? 0} ranked · Input is self-reported
           </span>
