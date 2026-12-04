@@ -186,6 +186,17 @@
 @media (max-width: 760px) {
   .an-pill {
     min-height: 36px;
+    padding: 6px 10px;
+  }
+
+  .an-chart-wrap {
+    height: 190px;
+  }
+
+  .lb-table th,
+  .lb-table td {
+    padding: 7px 8px;
+    font-size: 0.78rem;
   }
 }
 

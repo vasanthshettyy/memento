@@ -125,6 +125,17 @@
   color: var(--text-subtle);
 }
 
+@media (max-width: 480px) {
+  .st-key-hint {
+    display: none;
+  }
+
+  .st-color-btn {
+    justify-content: center;
+    padding: 12px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .st-word,
   .st-progress-fill,

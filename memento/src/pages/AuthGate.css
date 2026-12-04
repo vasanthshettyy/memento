@@ -450,6 +450,17 @@
   }
 }
 
+@media (max-width: 480px) {
+  .auth-card {
+    padding: 18px 16px;
+    gap: 16px;
+  }
+
+  .auth-title {
+    font-size: 1.4rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .auth-grid-bg,
   .auth-orb,
