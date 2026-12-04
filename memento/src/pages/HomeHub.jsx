@@ -226,9 +226,17 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
     e.currentTarget.style.transform = '';
   };
 
+  const mobileTabs = [
+    { id: 'hub', label: 'Hub', Icon: LayoutGrid },
+    { id: 'leaderboards', label: 'Boards', Icon: Trophy },
+    { id: 'lab', label: 'Log', Icon: Activity },
+    { id: 'methods', label: 'Methods', Icon: BookOpen },
+  ];
+  const activeMobileIdx = Math.max(0, mobileTabs.findIndex((t) => t.id === activeTab));
+
   return (
     <div className="hub-page">
-      <header className="hub-topbar">
+      <header className="hub-topbar hub-header">
         <div className="hub-topbar-left">
           <div className="hub-brand">
             <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
@@ -516,17 +524,21 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
         />
       )}
 
-      <nav className="mobile-bottom-dock" aria-label="Mobile navigation">
-        {[
-          { id: 'hub', label: 'Hub', Icon: LayoutGrid },
-          { id: 'leaderboards', label: 'Boards', Icon: Trophy },
-          { id: 'lab', label: 'Log', Icon: Activity },
-          { id: 'methods', label: 'Methods', Icon: BookOpen },
-        ].map(({ id, label, Icon }) => (
+      <nav
+        className="mobile-bottom-dock"
+        role="tablist"
+        aria-label="Mobile navigation"
+        style={{ '--active-idx': activeMobileIdx }}
+      >
+        <span key={activeTab} className="mobile-dock-lens" aria-hidden="true" />
+        {mobileTabs.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
+            role="tab"
+            aria-selected={activeTab === id}
             onClick={() => {
+              soundEngine.playTap();
               setMobileMenuOpen(false);
               setActiveTab(id);
             }}
