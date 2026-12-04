@@ -43,10 +43,28 @@ function extractMetric(session, gameType) {
   return session.metrics?.meanIntervalMs;
 }
 
+function calcMedian(sorted) {
+  if (sorted.length === 0) return null;
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return Number(sorted[mid].toFixed(2));
+  return Number(((sorted[mid - 1] + sorted[mid]) / 2).toFixed(2));
+}
+
+function pickRoundStep(span, candidates) {
+  for (const step of candidates) {
+    if (span / step <= 10) return step;
+  }
+  return candidates[candidates.length - 1];
+}
+
 export function buildDistribution(values, gameType) {
   const n = values.length;
   const { unit, direction } = METRIC_META[gameType];
+  const sorted = [...values].sort((a, b) => a - b);
   const communityMean = n > 0 ? Number((values.reduce((a, b) => a + b, 0) / n).toFixed(2)) : null;
+  const communityMedian = calcMedian(sorted);
+  const fastest = n > 0 ? (direction === 'desc' ? sorted[n - 1] : sorted[0]) : null;
+  const slowest = n > 0 ? (direction === 'desc' ? sorted[0] : sorted[n - 1]) : null;
 
   if (gameType === 'glow_fish') {
     const counts = new Map();
@@ -67,46 +85,82 @@ export function buildDistribution(values, gameType) {
         density: n > 0 ? Number((count / n).toFixed(4)) : 0,
       });
     }
-    return { unit, direction, n, readyForCurve: n >= 5, readyForPercentile: n >= 30, communityMean, bins };
+    return {
+      unit,
+      direction,
+      n,
+      readyForCurve: n >= 5,
+      readyForPercentile: n >= 5,
+      communityMean,
+      communityMedian,
+      fastest,
+      slowest,
+      bins,
+    };
   }
 
   if (n === 0) {
-    return { unit, direction, n: 0, readyForCurve: false, readyForPercentile: false, communityMean: null, bins: [] };
+    return {
+      unit,
+      direction,
+      n: 0,
+      readyForCurve: false,
+      readyForPercentile: false,
+      communityMean: null,
+      communityMedian: null,
+      fastest: null,
+      slowest: null,
+      bins: [],
+    };
   }
 
-  const sorted = [...values].sort((a, b) => a - b);
-  const trimmed =
-    n >= 20 ? sorted.slice(Math.floor(n * 0.01), Math.max(Math.floor(n * 0.01) + 1, Math.ceil(n * 0.99))) : sorted;
+  // Never clip fast runs on the left; only trim extreme slow tail if n >= 20
+  const upperIdx = n >= 20 ? Math.max(1, Math.ceil(n * 0.98) - 1) : n - 1;
+  const minVal = sorted[0];
+  const maxVal = Math.max(minVal + 1, sorted[upperIdx]);
 
-  const min = trimmed[0];
-  let max = trimmed[trimmed.length - 1];
-  if (max <= min) max = min + 14;
-
-  const binCount = 14;
-  const width = (max - min) / binCount;
+  const stepCandidates = unit === 'ms' ? [1000, 2000, 5000, 10000, 15000, 30000] : [1, 2, 5, 10, 20];
+  const step = pickRoundStep(maxVal - minVal, stepCandidates);
+  const start = Math.floor(minVal / step) * step;
+  const end = Math.max(start + step, Math.ceil(maxVal / step) * step);
+  const binCount = Math.max(1, Math.round((end - start) / step));
   const counts = new Array(binCount).fill(0);
 
-  for (const v of trimmed) {
-    const idx = Math.min(binCount - 1, Math.max(0, Math.floor((v - min) / width)));
+  for (const v of sorted) {
+    const idx = Math.min(binCount - 1, Math.max(0, Math.floor((v - start) / step)));
     counts[idx] += 1;
   }
 
   const bins = counts.map((count, i) => {
-    const binStart = Number((min + i * width).toFixed(2));
-    const binEnd = Number((min + (i + 1) * width).toFixed(2));
+    const binStart = start + i * step;
+    const binEnd = start + (i + 1) * step;
     const midpoint = Number(((binStart + binEnd) / 2).toFixed(2));
-    const label = unit === 'ms' ? `${(midpoint / 1000).toFixed(1)}s` : `${Math.round(midpoint)}`;
+    const label =
+      unit === 'ms'
+        ? `${Math.round(binStart / 1000)}–${Math.round(binEnd / 1000)}s`
+        : `${binStart}–${binEnd}`;
     return {
       binStart,
       binEnd,
       midpoint,
       label,
       count,
-      density: Number((count / trimmed.length).toFixed(4)),
+      density: Number((count / n).toFixed(4)),
     };
   });
 
-  return { unit, direction, n, readyForCurve: n >= 5, readyForPercentile: n >= 30, communityMean, bins };
+  return {
+    unit,
+    direction,
+    n,
+    readyForCurve: n >= 5,
+    readyForPercentile: n >= 5,
+    communityMean,
+    communityMedian,
+    fastest,
+    slowest,
+    bins,
+  };
 }
 
 router.get('/', async (req, res) => {
@@ -194,15 +248,29 @@ router.get('/distribution', async (req, res) => {
       const docs = await Session.find(baseFilter)
         .sort({ createdAt: -1 })
         .limit(5000)
-        .select('score metrics.totalTimeMs metrics.moves metrics.maxReliableSpan metrics.meanIntervalMs')
+        .select('userId guestId score metrics.totalTimeMs metrics.moves metrics.maxReliableSpan metrics.meanIntervalMs')
         .lean();
 
-      const values = docs
-        .map((d) => extractMetric(d, gameType))
-        .filter((v) => typeof v === 'number' && v > 0);
+      const values = [];
+      const bestByPlayer = new Map();
+      for (const d of docs) {
+        const v = extractMetric(d, gameType);
+        if (typeof v !== 'number' || v <= 0) continue;
+        values.push(v);
+        const ownerKey = d.userId ? `u:${d.userId}` : d.guestId ? `g:${d.guestId}` : `s:${d._id}`;
+        const prev = bestByPlayer.get(ownerKey);
+        const isDesc = METRIC_META[gameType].direction === 'desc';
+        if (prev === undefined || (isDesc ? v > prev : v < prev)) {
+          bestByPlayer.set(ownerKey, v);
+        }
+      }
 
-      sortedCommunity = [...values].sort((a, b) => a - b);
-      dist = buildDistribution(values, gameType);
+      const playerBests = [...bestByPlayer.values()].sort((a, b) => a - b);
+      sortedCommunity = playerBests;
+      dist = {
+        ...buildDistribution(values, gameType),
+        playerCount: playerBests.length,
+      };
       distCache.set(cacheKey, { dist, sortedCommunity, expiresAt: Date.now() + DIST_TTL_MS });
     }
 
@@ -223,20 +291,22 @@ router.get('/distribution', async (req, res) => {
 
       const userVals = userDocs
         .map((d) => extractMetric(d, gameType))
-        .filter((v) => typeof v === 'number' && v > 0);
+        .filter((v) => typeof v === 'number' && v > 0)
+        .sort((a, b) => a - b);
 
       if (userVals.length > 0) {
         const best = dist.direction === 'desc' ? Math.max(...userVals) : Math.min(...userVals);
         const mean = Number((userVals.reduce((a, b) => a + b, 0) / userVals.length).toFixed(2));
+        const median = calcMedian(userVals);
         let userPercentile = null;
-        if (dist.readyForPercentile && sortedCommunity.length > 0) {
+        if (sortedCommunity.length > 0) {
           const worseCount =
             dist.direction === 'desc'
               ? sortedCommunity.filter((v) => v < best).length
               : sortedCommunity.filter((v) => v > best).length;
           userPercentile = Math.round((worseCount / sortedCommunity.length) * 100);
         }
-        userStats = { count: userVals.length, best, mean, percentile: userPercentile };
+        userStats = { count: userVals.length, best, mean, median, percentile: userPercentile };
       }
     }
 
@@ -244,6 +314,7 @@ router.get('/distribution', async (req, res) => {
       gameType,
       mode,
       inputType,
+      unverified: gameType === 'stroop_test',
       ...dist,
       userStats,
     });

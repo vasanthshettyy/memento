@@ -83,7 +83,7 @@ export function GameTrendChart({ gameType, sessions = [], onSelectSession, embed
   return (
     <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
       <div className="an-header">
-        {!embedded && <h3 className="an-title">Attempt Trend</h3>}
+        {!embedded && <h3 className="an-title">My progress</h3>}
         <span className="an-caption">{points.length} completed runs</span>
       </div>
 

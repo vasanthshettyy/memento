@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
 import {
-  AreaChart,
-  Area,
   BarChart,
   Bar,
   XAxis,
@@ -10,6 +8,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
+import { formatModeLabel } from '../../games/gameConfig';
 import { GlassShimmer } from '../loaders/MementoLoaders';
 import './analytics.css';
 
@@ -17,9 +16,9 @@ const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
 function formatMetric(val, unit) {
   if (val === null || val === undefined) return '—';
-  if (unit === 'ms') return `${(val / 1000).toFixed(2)}s`;
+  if (unit === 'ms') return `${(val / 1000).toFixed(1)}s`;
   if (unit === 'moves') return `${Math.round(val)} moves`;
-  return `${val} span`;
+  return `Span ${val}`;
 }
 
 function findNearestLabel(bins, target) {
@@ -36,9 +35,24 @@ function findNearestLabel(bins, target) {
   return best.label;
 }
 
-export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse', refreshKey = 0, embedded = false }) {
+function positionPct(val, fastest, slowest, direction) {
+  if (val === null || val === undefined || fastest === null || slowest === null) return null;
+  if (fastest === slowest) return 50;
+  const span = Math.abs(slowest - fastest);
+  const offset = direction === 'desc' ? fastest - val : val - fastest;
+  return Math.min(96, Math.max(4, Math.round((offset / span) * 100)));
+}
+
+export function CommunityDistributionChart({
+  gameType,
+  mode,
+  inputType = 'mouse',
+  refreshKey = 0,
+  embedded = false,
+}) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [showHistogram, setShowHistogram] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -65,6 +79,8 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
     };
   }, [gameType, mode, inputType, refreshKey]);
 
+  const scopeLabel = `${formatModeLabel(mode)}, ${inputType === 'touch' ? 'touch' : 'mouse'}`;
+
   if (loading && !data) {
     return <GlassShimmer variant="chart" />;
   }
@@ -73,102 +89,146 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
     return (
       <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
         <div className="an-header">
-          {!embedded && <h3 className="an-title">Score Distribution</h3>}
-          <span className="an-caption">{data?.n ?? 0} runs</span>
+          {!embedded && <h3 className="an-title">How you compare</h3>}
+          <span className="an-caption">{scopeLabel} · {data?.n ?? 0} runs</span>
         </div>
         <div className="an-empty">
-          Play 5 runs to unlock the community comparison ({data?.n ?? 0}/5 so far).
+          Play 5 runs to unlock how you compare ({data?.n ?? 0}/5 so far).
         </div>
       </div>
     );
   }
 
-  const { unit, n, readyForPercentile, communityMean, bins, userStats } = data;
-  const commLabel = findNearestLabel(bins, communityMean);
-  const userMeanLabel = userStats ? findNearestLabel(bins, userStats.mean) : null;
+  const {
+    unit,
+    direction,
+    n,
+    playerCount = n,
+    communityMedian,
+    communityMean,
+    fastest,
+    slowest,
+    bins,
+    userStats,
+    unverified,
+  } = data;
+
+  const typicalVal = communityMedian ?? communityMean;
+  const typicalLabel = findNearestLabel(bins, typicalVal);
   const userBestLabel = userStats ? findNearestLabel(bins, userStats.best) : null;
-  const isDiscrete = gameType === 'glow_fish';
+  const typicalPct = positionPct(typicalVal, fastest, slowest, direction);
+  const userPct = userStats ? positionPct(userStats.best, fastest, slowest, direction) : null;
+
+  const directionNote =
+    unit === 'ms'
+      ? 'Lower time is faster.'
+      : unit === 'moves'
+        ? 'Fewer moves is better.'
+        : 'Higher span is better.';
+
+  const rankPhrase =
+    userStats?.percentile !== null && userStats?.percentile !== undefined
+      ? direction === 'desc'
+        ? `Higher than ${userStats.percentile}% of ${playerCount} players.`
+        : `Faster than ${userStats.percentile}% of ${playerCount} players.`
+      : '';
+
+  const summarySentence = userStats
+    ? `Your best is ${formatMetric(userStats.best, unit)}. Your usual is ${formatMetric(userStats.median ?? userStats.mean, unit)}. A typical run is ${formatMetric(typicalVal, unit)}. ${rankPhrase}`
+    : `A typical run is ${formatMetric(typicalVal, unit)} across ${playerCount} players (${n} runs).`;
 
   return (
     <div className={embedded ? 'an-card an-card--embedded' : 'an-card'}>
       <div className="an-header">
-        {!embedded && <h3 className="an-title">Score Distribution</h3>}
-        <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-          <span className="an-caption">{n} runs</span>
-          {!readyForPercentile && <span className="an-badge">Warming up (&lt;30 runs)</span>}
-          {readyForPercentile && userStats?.percentile !== null && userStats?.percentile !== undefined && (
+        {!embedded && <h3 className="an-title">How you compare</h3>}
+        <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+          <span className="an-caption">{scopeLabel}</span>
+          {unverified && <span className="an-badge">Unverified</span>}
+          {userStats?.percentile !== null && userStats?.percentile !== undefined && (
             <span className="an-badge an-badge--green">
-              Better than {userStats.percentile}% of players
+              {direction === 'desc' ? 'Higher' : 'Faster'} than {userStats.percentile}% of {playerCount} players
             </span>
           )}
         </div>
       </div>
 
-      <div className="an-chart-wrap">
-        <ResponsiveContainer width="100%" height={embedded ? 175 : 200}>
-          {isDiscrete ? (
-            <BarChart data={bins}>
-              <XAxis dataKey="label" stroke="#8e929b" fontSize={11} />
-              <YAxis stroke="#8e929b" fontSize={11} width={36} />
-              <Tooltip
-                contentStyle={{
-                  background: 'rgba(17,19,24,0.95)',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                }}
-              />
-              <Bar dataKey="count" fill="#56b4e9" fillOpacity={0.45} radius={[4, 4, 0, 0]} />
-              {commLabel && <ReferenceLine x={commLabel} stroke="#d55e00" strokeDasharray="4 4" strokeWidth={1.5} />}
-              {userMeanLabel && <ReferenceLine x={userMeanLabel} stroke="#cc79a7" strokeDasharray="4 4" strokeWidth={1.5} />}
-              {userBestLabel && <ReferenceLine x={userBestLabel} stroke="#009e73" strokeDasharray="4 4" strokeWidth={1.5} />}
-            </BarChart>
-          ) : (
-            <AreaChart data={bins}>
-              <defs>
-                <linearGradient id="distGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#56b4e9" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#56b4e9" stopOpacity={0} />
-                </linearGradient>
-              </defs>
-              <XAxis dataKey="label" stroke="#8e929b" fontSize={11} />
-              <YAxis stroke="#8e929b" fontSize={11} width={36} />
-              <Tooltip
-                contentStyle={{
-                  background: 'rgba(17,19,24,0.95)',
-                  border: '1px solid rgba(255,255,255,0.12)',
-                  borderRadius: '10px',
-                  fontSize: '0.78rem',
-                }}
-              />
-              <Area type="monotone" dataKey="count" stroke="#56b4e9" strokeWidth={2} fill="url(#distGrad)" />
-              {commLabel && <ReferenceLine x={commLabel} stroke="#d55e00" strokeDasharray="4 4" strokeWidth={1.5} />}
-              {userMeanLabel && <ReferenceLine x={userMeanLabel} stroke="#cc79a7" strokeDasharray="4 4" strokeWidth={1.5} />}
-              {userBestLabel && <ReferenceLine x={userBestLabel} stroke="#009e73" strokeDasharray="4 4" strokeWidth={1.5} />}
-            </AreaChart>
+      <p className="an-summary-line">{summarySentence}</p>
+
+      <div className="an-strip-wrap">
+        <div className="an-strip-ends">
+          <span>Fastest ({formatMetric(fastest, unit)})</span>
+          <span>Slowest ({formatMetric(slowest, unit)})</span>
+        </div>
+        <div className="an-strip-track" aria-label="Range from fastest to slowest">
+          {typicalPct !== null && (
+            <div className="an-strip-marker is-typical" style={{ left: `${typicalPct}%` }}>
+              <span className="an-strip-tag">Typical · {formatMetric(typicalVal, unit)}</span>
+              <span className="an-strip-tick" />
+            </div>
           )}
-        </ResponsiveContainer>
+          {userPct !== null && (
+            <div className="an-strip-marker is-you" style={{ left: `${userPct}%` }}>
+              <span className="an-strip-tick" />
+              <span className="an-strip-tag">You · {formatMetric(userStats.best, unit)}</span>
+            </div>
+          )}
+        </div>
       </div>
 
-      <div className="an-legend">
-        <span className="an-legend-item">
-          <span className="an-dot" style={{ background: '#d55e00' }} />
-          Everyone&apos;s avg: {formatMetric(communityMean, unit)}
-        </span>
-        {userStats && (
-          <>
-            <span className="an-legend-item">
-              <span className="an-dot" style={{ background: '#cc79a7' }} />
-              Your avg: {formatMetric(userStats.mean, unit)}
-            </span>
-            <span className="an-legend-item">
-              <span className="an-dot" style={{ background: '#009e73' }} />
-              Your best: {formatMetric(userStats.best, unit)}
-            </span>
-          </>
-        )}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+        <span className="an-caption">{directionNote}</span>
+        <button
+          type="button"
+          className="an-pill"
+          onClick={() => setShowHistogram((v) => !v)}
+        >
+          {showHistogram ? 'Hide runs' : `See all runs (${n})`}
+        </button>
       </div>
+
+      {showHistogram && (
+        <div className="an-chart-wrap">
+          <ResponsiveContainer width="100%" height={embedded ? 175 : 200}>
+            <BarChart data={bins}>
+              <XAxis dataKey="label" stroke="#8e929b" fontSize={11} />
+              <YAxis
+                stroke="#8e929b"
+                fontSize={11}
+                width={38}
+                allowDecimals={false}
+                label={{ value: 'runs', angle: -90, position: 'insideLeft', fill: '#8e929b', fontSize: 10 }}
+              />
+              <Tooltip
+                formatter={(value) => [`${value} runs`, 'Count']}
+                contentStyle={{
+                  background: 'rgba(17,19,24,0.95)',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  borderRadius: '10px',
+                  fontSize: '0.78rem',
+                }}
+              />
+              <Bar dataKey="count" fill="#56b4e9" fillOpacity={0.55} radius={[4, 4, 0, 0]} />
+              {typicalLabel && (
+                <ReferenceLine
+                  x={typicalLabel}
+                  stroke="#e69f00"
+                  strokeDasharray="4 4"
+                  strokeWidth={1.5}
+                  label={{ value: 'Typical', position: 'top', fill: '#e69f00', fontSize: 10 }}
+                />
+              )}
+              {userBestLabel && (
+                <ReferenceLine
+                  x={userBestLabel}
+                  stroke="#009e73"
+                  strokeWidth={2}
+                  label={{ value: 'You', position: 'top', fill: '#34d399', fontSize: 10 }}
+                />
+              )}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      )}
     </div>
   );
 }
-

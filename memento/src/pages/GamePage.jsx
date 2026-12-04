@@ -599,7 +599,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
           <section className="liquid-glass game-dock-card">
             <div className="game-dock-header">
               <h2 className="game-dock-title">
-                {chartTab === 'trend' ? 'Attempt Trend' : 'Score Distribution'}
+                {chartTab === 'trend' ? 'My progress' : 'How you compare'}
               </h2>
               <div
                 className="game-seg-toggle"
@@ -615,7 +615,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                   className={`game-seg-btn ${chartTab === 'trend' ? 'is-active' : ''}`}
                   onClick={() => setChartTab('trend')}
                 >
-                  Trend
+                  My progress
                 </button>
                 <button
                   type="button"
@@ -624,7 +624,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                   className={`game-seg-btn ${chartTab === 'distribution' ? 'is-active' : ''}`}
                   onClick={() => setChartTab('distribution')}
                 >
-                  Distribution
+                  Vs everyone
                 </button>
               </div>
             </div>
@@ -773,8 +773,8 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
           <div className="game-mobile-seg" role="tablist" aria-label="Mobile telemetry">
             {[
               { id: 'history', label: 'History' },
-              { id: 'trend', label: 'Trends' },
-              { id: 'dist', label: 'Dist' },
+              { id: 'trend', label: 'Me' },
+              { id: 'dist', label: 'Everyone' },
               { id: 'board', label: 'Board' },
             ].map((tab) => (
               <button
