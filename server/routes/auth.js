@@ -329,4 +329,42 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
+router.patch('/profile', async (req, res) => {
+  try {
+    const payload = readAuthUser(req);
+    if (!payload?.userId) {
+      return res.status(401).json({ error: 'Authentication required' });
+    }
+
+    const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+    const handle = typeof req.body?.handle === 'string' ? req.body.handle.trim() : '';
+
+    if (!name || name.length > 40) {
+      return res.status(400).json({ error: 'Name must be between 1 and 40 characters.' });
+    }
+    if (!handle || !/^[a-zA-Z0-9#_-]{3,20}$/.test(handle)) {
+      return res.status(400).json({ error: 'Handle must be 3–20 characters (letters, numbers, #, _, -).' });
+    }
+
+    const conflict = await User.findOne({ handle, _id: { $ne: payload.userId } }).lean();
+    if (conflict) {
+      return res.status(409).json({ error: 'That handle is already taken.' });
+    }
+
+    const user = await User.findByIdAndUpdate(
+      payload.userId,
+      { $set: { name, handle } },
+      { new: true }
+    );
+    if (!user) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+
+    res.json({ user: formatUser(user) });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    res.status(500).json({ error: 'Could not update profile.' });
+  }
+});
+
 export default router;
