@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   Flame,
   Volume2,
@@ -174,6 +174,8 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [muted, setMuted] = useState(soundEngine.isMuted());
   const [hwOpen, setHwOpen] = useState(false);
+  const navTabRefs = useRef({});
+  const [navLens, setNavLens] = useState({ x: 0, w: 0 });
   const [hwInfo, setHwInfo] = useState(() => {
     const ctx = getDeviceContext();
     return {
@@ -192,6 +194,19 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
       });
     });
   }, []);
+
+  useLayoutEffect(() => {
+    const measure = () => {
+      const btn = navTabRefs.current[activeTab];
+      if (!btn) return;
+      const x = btn.offsetLeft;
+      const w = btn.offsetWidth;
+      setNavLens((prev) => (prev.x === x && prev.w === w ? prev : { x, w }));
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [activeTab]);
 
   const handleToggleMute = () => {
     const next = !muted;
@@ -243,15 +258,31 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
             <span>Memento</span>
           </div>
           <nav className="hub-nav" aria-label="Primary">
+            <span
+              className="desktop-nav-lens"
+              aria-hidden="true"
+              style={
+                navLens.w > 0
+                  ? { transform: `translate3d(${navLens.x}px, 0, 0)`, width: `${navLens.w}px` }
+                  : undefined
+              }
+            />
             {[
               { id: 'hub', label: 'Hub' },
               { id: 'leaderboards', label: 'Leaderboards' },
+              { id: 'lab', label: 'Lab Log' },
               { id: 'methods', label: 'How It Works' },
             ].map((tab) => (
               <button
                 key={tab.id}
+                ref={(el) => {
+                  navTabRefs.current[tab.id] = el;
+                }}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  soundEngine.playTap();
+                  setActiveTab(tab.id);
+                }}
                 className={`hub-nav-tab ${activeTab === tab.id ? 'is-active' : ''}`}
               >
                 {tab.label}

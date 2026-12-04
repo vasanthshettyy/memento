@@ -591,7 +591,13 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
               <h2 className="game-dock-title">
                 {chartTab === 'trend' ? 'Attempt Trend' : 'Score Distribution'}
               </h2>
-              <div className="game-seg-toggle" role="tablist" aria-label="Charts">
+              <div
+                className="game-seg-toggle"
+                role="tablist"
+                aria-label="Charts"
+                style={{ '--seg-idx': chartTab === 'trend' ? 0 : 1 }}
+              >
+                <span className="dock-seg-lens" aria-hidden="true" />
                 <button
                   type="button"
                   role="tab"
@@ -643,7 +649,13 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
               <h2 className="game-dock-title">
                 {dockTab === 'history' ? 'Recent History' : 'Leaderboard'}
               </h2>
-              <div className="game-seg-toggle" role="tablist" aria-label="Records">
+              <div
+                className="game-seg-toggle"
+                role="tablist"
+                aria-label="Records"
+                style={{ '--seg-idx': dockTab === 'history' ? 0 : 1 }}
+              >
+                <span className="dock-seg-lens" aria-hidden="true" />
                 <button
                   type="button"
                   role="tab"

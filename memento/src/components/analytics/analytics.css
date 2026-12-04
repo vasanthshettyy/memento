@@ -183,6 +183,19 @@
   color: var(--text-muted);
 }
 
+@media (min-width: 768px) {
+  .an-card,
+  .lb-card {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    border-radius: 14px;
+  }
+
+  .lb-table tbody tr:hover,
+  .lab-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.03);
+  }
+}
+
 @media (max-width: 767px) {
   .lb-page,
   .methods-page {
