@@ -259,6 +259,7 @@ export default function App() {
       user={auth.user}
       summary={summary}
       onLogout={handleLogout}
+      onUserUpdated={(updatedUser) => setAuth((prev) => ({ ...prev, user: updatedUser }))}
       onLaunchGame={(config) => {
         setSelectedGame(config);
         window.history.pushState({ mementoPage: 'game', gameType: config.gameType }, '');

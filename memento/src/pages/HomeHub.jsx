@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Flame, Volume2, VolumeX, Cpu, Play, LogOut, Info, ArrowLeft } from 'lucide-react';
+import { Flame, Volume2, VolumeX, Cpu, Play, Info, ArrowLeft } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
+import { ProfileModal } from '../components/ProfileModal';
 import { MethodsPage } from './MethodsPage';
 import { soundEngine } from '../audio/soundEngine';
 import {
@@ -11,7 +12,6 @@ import {
 import { API_BASE } from '../utils/api';
 import './HomeHub.css';
 
-const LabLog = lazy(() => import('./LabLog').then((module) => ({ default: module.LabLog })));
 const LeaderboardsPage = lazy(() =>
   import('./LeaderboardsPage').then((m) => ({ default: m.LeaderboardsPage }))
 );
@@ -155,9 +155,10 @@ function CardPreview({ id }) {
   );
 }
 
-export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
+export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }) {
   const [activeTab, setActiveTab] = useState('hub');
   const [flippedCard, setFlippedCard] = useState(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [muted, setMuted] = useState(soundEngine.isMuted());
   const [hwOpen, setHwOpen] = useState(false);
   const [hwInfo, setHwInfo] = useState(() => {
@@ -211,13 +212,20 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
     <div className="hub-page">
       <header className="hub-topbar">
         <div className="hub-topbar-left">
-          <div className="hub-brand">Memento</div>
+          <div className="hub-brand">
+            <svg width="24" height="24" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+              <rect width="64" height="64" rx="16" fill="#16181f" />
+              <rect x="1.5" y="1.5" width="61" height="61" rx="14.5" stroke="#ffffff" strokeOpacity="0.14" strokeWidth="2" />
+              <path d="M16 44V20L32 34L48 20V44" stroke="#F4EFE6" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />
+              <circle cx="32" cy="18" r="3" fill="#56B4E9" />
+            </svg>
+            <span>Memento</span>
+          </div>
           <nav className="hub-nav" aria-label="Primary">
             {[
               { id: 'hub', label: 'Hub' },
               { id: 'leaderboards', label: 'Leaderboards' },
-              { id: 'log', label: 'Lab Log' },
-              { id: 'methods', label: 'Methods' },
+              { id: 'methods', label: 'How It Works' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -265,10 +273,9 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
           </div>
 
           {user ? (
-            <button type="button" className="user-avatar-btn" onClick={onLogout} title="Sign out">
+            <button type="button" className="user-avatar-btn" onClick={() => setProfileOpen(true)} title="Edit profile">
               {user.avatar && <img src={user.avatar} alt="" className="user-avatar-img" />}
               <span>{user.name?.split(' ')[0] || 'Account'}</span>
-              <LogOut size={13} style={{ color: 'var(--text-muted)' }} />
             </button>
           ) : (
             <TactileButton
@@ -296,10 +303,6 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
       {activeTab === 'leaderboards' ? (
         <Suspense fallback={labLogFallback}>
           <LeaderboardsPage isGuest={!user} />
-        </Suspense>
-      ) : activeTab === 'log' ? (
-        <Suspense fallback={labLogFallback}>
-          <LabLog />
         </Suspense>
       ) : activeTab === 'methods' ? (
         <MethodsPage />
@@ -400,6 +403,18 @@ export function HomeHub({ user, summary, onLogout, onLaunchGame }) {
             );
           })}
         </main>
+      )}
+
+      {profileOpen && user && (
+        <ProfileModal
+          user={user}
+          onClose={() => setProfileOpen(false)}
+          onUserUpdated={onUserUpdated}
+          onLogout={() => {
+            setProfileOpen(false);
+            onLogout?.();
+          }}
+        />
       )}
     </div>
   );

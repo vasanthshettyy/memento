@@ -376,3 +376,21 @@
   }
 }
 
+.lab-select {
+  background-color: #16181f;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 500;
+  padding: 7px 14px;
+  min-height: 36px;
+  cursor: pointer;
+}
+
+.lab-select option {
+  background-color: #111318;
+  color: #f4f4f6;
+}
+
