@@ -124,43 +124,47 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id="authRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#56b4e9" stopOpacity="0.22" />
-            <stop offset="50%" stopColor="#009e73" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="#e69f00" stopOpacity="0.18" />
+          <linearGradient id="authWaveSky" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#56b4e9" stopOpacity="0" />
+            <stop offset="50%" stopColor="#56b4e9" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#56b4e9" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="authWaveTeal" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#009e73" stopOpacity="0" />
+            <stop offset="50%" stopColor="#009e73" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#009e73" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="authWaveAmber" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="#e69f00" stopOpacity="0" />
+            <stop offset="50%" stopColor="#e69f00" stopOpacity="0.16" />
+            <stop offset="100%" stopColor="#e69f00" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <g className="auth-orbit-slow">
-          <circle
-            cx="600"
-            cy="400"
-            r="340"
+
+        <g className="auth-wave-drift-1">
+          <path
+            d="M -200 220 C 120 140, 380 300, 700 210 C 980 130, 1200 280, 1500 200"
             fill="none"
-            stroke="url(#authRingGrad)"
-            strokeWidth="1"
-            strokeDasharray="6 14"
+            stroke="url(#authWaveSky)"
+            strokeWidth="1.5"
           />
-          <circle cx="940" cy="400" r="4" fill="#56b4e9" fillOpacity="0.45" />
-          <circle cx="260" cy="400" r="3" fill="#009e73" fillOpacity="0.45" />
         </g>
-        <g className="auth-orbit-rev">
-          <circle
-            cx="600"
-            cy="400"
-            r="460"
+        <g className="auth-wave-drift-2">
+          <path
+            d="M -200 440 C 160 520, 440 360, 760 450 C 1040 530, 1260 390, 1520 460"
             fill="none"
-            stroke="rgba(148, 163, 184, 0.08)"
-            strokeWidth="1"
-            strokeDasharray="2 18"
+            stroke="url(#authWaveTeal)"
+            strokeWidth="1.4"
           />
-          <circle cx="600" cy="-60" r="3.5" fill="#e69f00" fillOpacity="0.35" />
         </g>
-        <path
-          d="M 80 650 Q 320 560 600 640 T 1120 600"
-          fill="none"
-          stroke="rgba(86, 180, 233, 0.09)"
-          strokeWidth="1.2"
-        />
+        <g className="auth-wave-drift-3">
+          <path
+            d="M -180 630 C 180 570, 480 690, 800 610 C 1060 545, 1280 670, 1540 600"
+            fill="none"
+            stroke="url(#authWaveAmber)"
+            strokeWidth="1.2"
+          />
+        </g>
         <path
           d="M 60 190 Q 380 120 680 200 T 1140 150"
           fill="none"

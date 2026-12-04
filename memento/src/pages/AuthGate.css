@@ -29,22 +29,33 @@
   opacity: 0.7;
 }
 
-.auth-orbit-slow {
-  transform-origin: 50% 50%;
-  animation: auth-orbit-spin 60s linear infinite;
+.auth-wave-drift-1 {
+  animation: auth-wave-float-1 14s ease-in-out infinite alternate;
 }
 
-.auth-orbit-rev {
-  transform-origin: 50% 50%;
-  animation: auth-orbit-spin 42s linear infinite reverse;
+.auth-wave-drift-2 {
+  animation: auth-wave-float-2 18s ease-in-out infinite alternate;
 }
 
-@keyframes auth-orbit-spin {
+.auth-wave-drift-3 {
+  animation: auth-wave-float-1 22s ease-in-out infinite alternate-reverse;
+}
+
+@keyframes auth-wave-float-1 {
   from {
-    transform: rotate(0deg);
+    transform: translate3d(-24px, 0, 0);
   }
   to {
-    transform: rotate(360deg);
+    transform: translate3d(24px, -10px, 0);
+  }
+}
+
+@keyframes auth-wave-float-2 {
+  from {
+    transform: translate3d(20px, 6px, 0);
+  }
+  to {
+    transform: translate3d(-20px, -6px, 0);
   }
 }
 
@@ -463,8 +474,9 @@
 @media (prefers-reduced-motion: reduce) {
   .auth-grid-bg,
   .auth-orb,
-  .auth-orbit-slow,
-  .auth-orbit-rev,
+  .auth-wave-drift-1,
+  .auth-wave-drift-2,
+  .auth-wave-drift-3,
   .auth-card,
   .auth-stagger,
   .auth-pulse-dot,

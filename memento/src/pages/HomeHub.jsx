@@ -106,6 +106,20 @@ const GAME_CARDS = [
   },
 ];
 
+const CARD_ACCENTS = {
+  number_grid: '#56b4e9',
+  glow_fish: '#009e73',
+  pair_match: '#e69f00',
+  stroop_test: '#cc79a7',
+};
+
+const SHORT_LABELS = {
+  number_grid: 'Grid',
+  glow_fish: 'Fish',
+  pair_match: 'Pairs',
+  stroop_test: 'Stroop',
+};
+
 function CardPreview({ id }) {
   if (id === 'number_grid') {
     return (
@@ -445,18 +459,60 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
       ) : activeTab === 'methods' ? (
         <MethodsPage />
       ) : (
-        <main className="hub-grid">
-          {GAME_CARDS.map((card) => {
-            const isFlipped = flippedCard === card.id;
-            const saved = summary?.bests?.[card.summaryKey(hwInfo.input)];
+        <main className="hub-main">
+          <section className="desktop-hub-hero" aria-label="Session overview">
+            <div className="desktop-hero-copy">
+              <span className="desktop-hero-eyebrow">
+                <span className="desktop-hero-dot" aria-hidden="true" />
+                COGNITIVE BASELINE LAB · SESSION READY
+              </span>
+              <h1 className="desktop-hero-title">
+                Measure attention, span, and interference.
+              </h1>
+              <p className="desktop-hero-meta">
+                Calibrated for <strong>{hwInfo.hz}Hz</strong> · {formatInputLabel(hwInfo.input)} ({hwInfo.frameMs} ms frame)
+              </p>
+            </div>
 
-            return (
-              <article
-                key={card.id}
-                className="liquid-glass game-card"
-                onPointerMove={handleCardPointerMove}
-                onPointerLeave={handleCardPointerLeave}
-              >
+            <div className="desktop-matrix" role="list" aria-label="Domain readiness">
+              {GAME_CARDS.map((card, idx) => {
+                const saved = summary?.bests?.[card.summaryKey(hwInfo.input)];
+                const accent = CARD_ACCENTS[card.id] || '#56b4e9';
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    role="listitem"
+                    className="desktop-matrix-cell"
+                    style={{ '--cell-accent': accent }}
+                    onClick={() => onLaunchGame?.(card.defaultConfig)}
+                  >
+                    <span className="desktop-matrix-top">
+                      <span className="desktop-matrix-idx">0{idx + 1}</span>
+                      <span className={`desktop-matrix-status ${saved ? 'is-ready' : ''}`} />
+                    </span>
+                    <span className="desktop-matrix-name">{SHORT_LABELS[card.id]}</span>
+                    <span className="desktop-matrix-val">{card.formatStat1(saved)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="hub-grid">
+            {GAME_CARDS.map((card, idx) => {
+              const isFlipped = flippedCard === card.id;
+              const saved = summary?.bests?.[card.summaryKey(hwInfo.input)];
+              const accent = CARD_ACCENTS[card.id] || '#56b4e9';
+
+              return (
+                <article
+                  key={card.id}
+                  className="liquid-glass game-card"
+                  style={{ '--card-accent': accent }}
+                  onPointerMove={handleCardPointerMove}
+                  onPointerLeave={handleCardPointerLeave}
+                >
                 {isFlipped ? (
                   <div className="card-details-body">
                     <div>
@@ -499,6 +555,7 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
                 ) : (
                   <>
                     <div className="card-preview" aria-hidden="true">
+                      <span className="desktop-card-index">0{idx + 1}</span>
                       <CardPreview id={card.id} />
                     </div>
 
@@ -540,6 +597,7 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
               </article>
             );
           })}
+          </div>
         </main>
       )}
 
