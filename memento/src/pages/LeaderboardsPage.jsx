@@ -30,7 +30,7 @@ export function LeaderboardsPage({ isGuest = false }) {
   const totalPages = Math.max(1, Math.ceil(totalPlayers / 25));
 
   return (
-    <section className="liquid-glass" style={{ padding: '24px', display: 'grid', gap: '20px' }}>
+    <section className="liquid-glass lb-page" style={{ padding: '24px', display: 'grid', gap: '20px' }}>
       <div>
         <h2 style={{ margin: '0 0 6px', fontSize: '1.15rem' }}>Leaderboards</h2>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.88rem' }}>
@@ -38,7 +38,7 @@ export function LeaderboardsPage({ isGuest = false }) {
         </p>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
+      <div className="lb-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: '10px', alignItems: 'center' }}>
         <div className="pill-group" role="group" aria-label="Game">
           {GAME_OPTIONS.map((g) => (
             <button

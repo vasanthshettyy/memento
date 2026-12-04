@@ -394,6 +394,7 @@ export function GlowFish({ mode = 'forward', startLength = 3, onComplete }) {
                   }
                 }}
               >
+                <circle cx={fish.cx} cy={fish.cy} r={34} fill="transparent" />
                 <circle
                   cx={fish.cx}
                   cy={fish.cy}

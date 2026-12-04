@@ -1,6 +1,6 @@
 export function MethodsPage() {
   return (
-    <section className="liquid-glass" style={{ padding: '24px', display: 'grid', gap: '20px' }}>
+    <section className="liquid-glass methods-page" style={{ padding: '24px', display: 'grid', gap: '20px' }}>
       <div>
         <h2 style={{ margin: '0 0 6px', fontSize: '1.2rem' }}>How Memento Works</h2>
         <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>

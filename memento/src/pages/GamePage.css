@@ -385,10 +385,136 @@
   }
 }
 
-@media (max-width: 760px) {
-  .game-page-back,
-  .game-cmd-pill,
-  .game-seg-btn {
-    min-height: 40px;
+.game-back-mobile,
+.game-mobile-dock {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .game-page {
+    padding: 10px 12px 28px;
+    gap: 12px;
+  }
+
+  .game-cmd-bar {
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    justify-items: stretch;
+    gap: 8px;
+  }
+
+  .game-cmd-center {
+    display: contents;
+  }
+
+  .game-back-desktop {
+    display: none;
+  }
+
+  .game-back-mobile {
+    display: inline;
+  }
+
+  .game-page-back {
+    min-height: 38px;
+    padding: 6px 11px;
+    font-size: 0.8rem;
+  }
+
+  .game-cmd-title {
+    font-size: 1.05rem;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .game-best-badge {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 0.74rem;
+    gap: 5px;
+  }
+
+  .game-cmd-pills {
+    grid-column: 1 / -1;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    align-items: center;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+    gap: 10px;
+    padding-bottom: 2px;
+  }
+
+  .game-cmd-pills::-webkit-scrollbar {
+    display: none;
+  }
+
+  .game-cmd-group {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .game-cmd-group .pill-group {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .game-cmd-pill {
+    min-height: 36px;
+    padding: 5px 11px;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .game-stage-card {
+    min-height: auto;
+    padding: 14px 12px;
+    gap: 10px;
+  }
+
+  .game-stage-desc {
+    font-size: 0.8rem;
+  }
+
+  .game-start-wrap {
+    min-height: 240px;
+  }
+
+  .game-page-analytics {
+    display: none;
+  }
+
+  .game-mobile-dock {
+    display: grid;
+    gap: 12px;
+    padding: 14px 12px;
+    min-width: 0;
+  }
+
+  .game-mobile-dock.is-dimmed {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+
+  .game-mobile-seg {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-subtle);
+  }
+
+  .game-mobile-seg .game-seg-btn {
+    min-height: 36px;
+    padding: 6px 4px;
+    font-size: 0.76rem;
+    text-align: center;
   }
 }

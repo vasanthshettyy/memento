@@ -183,20 +183,63 @@
   color: var(--text-muted);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  .lb-page,
+  .methods-page {
+    padding: 16px 14px !important;
+    min-width: 0;
+    margin-bottom: 12px;
+  }
+
+  .lb-filters {
+    flex-wrap: nowrap !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px !important;
+    padding-bottom: 2px;
+  }
+
+  .lb-filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .lb-filters .pill-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .lb-filters .mode-pill,
+  .lb-filters .lab-select {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .an-pill {
     min-height: 36px;
     padding: 6px 10px;
   }
 
   .an-chart-wrap {
-    height: 190px;
+    height: auto;
+    min-height: 204px;
+  }
+
+  .lb-table {
+    font-variant-numeric: tabular-nums;
   }
 
   .lb-table th,
   .lb-table td {
     padding: 7px 8px;
     font-size: 0.78rem;
+  }
+
+  .lb-player span {
+    display: inline-block;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
   }
 }
 

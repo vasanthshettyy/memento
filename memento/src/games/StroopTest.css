@@ -125,14 +125,33 @@
   color: var(--text-subtle);
 }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
+  .st-wrap {
+    gap: 14px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .st-stage {
+    min-height: 150px;
+    padding: 18px 14px;
+  }
+
+  .st-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
   .st-key-hint {
     display: none;
   }
 
   .st-color-btn {
+    min-height: 56px;
     justify-content: center;
     padding: 12px;
+    touch-action: manipulation;
   }
 }
 

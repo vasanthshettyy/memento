@@ -71,9 +71,39 @@
   color: var(--accent-vermilion);
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  .lab-log {
+    padding: 16px 14px !important;
+    min-width: 0;
+    margin-bottom: 12px;
+  }
+
+  .lab-filters {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 8px;
+    padding-bottom: 2px;
+  }
+
+  .lab-filters::-webkit-scrollbar {
+    display: none;
+  }
+
   .lab-select {
-    min-height: 44px;
+    min-height: 40px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .lab-table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .lab-table th,
+  .lab-table td {
+    padding: 7px 8px;
+    font-size: 0.78rem;
   }
 }
 

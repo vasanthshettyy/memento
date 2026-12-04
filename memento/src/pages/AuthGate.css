@@ -434,30 +434,29 @@
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  .auth-viewport {
+    min-height: 100dvh;
+    padding: 16px 12px;
+  }
+
   .auth-card {
     grid-template-columns: 1fr;
-    padding: 22px;
-    gap: 20px;
+    width: calc(100% - 24px);
+    padding: 20px 16px;
+    gap: 18px;
   }
 
   .auth-title {
-    font-size: 1.55rem;
+    font-size: 1.45rem;
+  }
+
+  .auth-input {
+    font-size: 16px;
   }
 
   .auth-tab {
     min-height: 40px;
-  }
-}
-
-@media (max-width: 480px) {
-  .auth-card {
-    padding: 18px 16px;
-    gap: 16px;
-  }
-
-  .auth-title {
-    font-size: 1.4rem;
   }
 }
 

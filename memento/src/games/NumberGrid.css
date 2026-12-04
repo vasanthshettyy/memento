@@ -128,25 +128,29 @@
   color: var(--text-primary);
 }
 
-@media (max-width: 480px) {
-  .ng-grid {
-    gap: 5px;
-  }
-
-  .ng-tile {
-    min-height: 40px;
-    font-size: clamp(0.88rem, 3.6vw, 1.05rem);
-  }
-}
-
-@media (max-height: 760px) {
+@media (max-width: 767px) {
   .ng-wrap {
-    max-width: min(350px, 100%);
+    max-width: 100%;
     gap: 10px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .ng-hud {
+    min-height: 36px;
+    font-size: 0.85rem;
+  }
+
+  .ng-grid {
+    gap: 6px;
   }
 
   .ng-tile {
+    aspect-ratio: auto;
     min-height: 44px;
-    font-size: 1rem;
+    padding: 2px;
+    font-size: clamp(0.9rem, 3.6vw, 1.05rem);
+    touch-action: manipulation;
   }
 }

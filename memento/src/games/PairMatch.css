@@ -114,9 +114,36 @@
   color: #f4f4f6;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 767px) {
+  .pm-wrap {
+    gap: 10px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .pm-chips {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .pm-chip {
+    justify-content: center;
+    padding: 5px 6px;
+    font-size: 12px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
   .pm-grid {
     gap: 6px;
+    max-width: 100%;
+    margin-top: 0;
+  }
+
+  .pm-grid--6 .pm-card-outer {
+    aspect-ratio: 4 / 3;
   }
 
   .pm-card-outer {
@@ -127,12 +154,7 @@
   .pm-card-btn {
     border-radius: 9px;
     font-size: 1.1rem;
-  }
-}
-
-@media (max-height: 760px) {
-  .pm-grid {
-    max-width: min(380px, 100%);
+    touch-action: manipulation;
   }
 }
 

@@ -1,5 +1,19 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Flame, Volume2, VolumeX, Cpu, Play, Info, ArrowLeft, LogOut } from 'lucide-react';
+import {
+  Flame,
+  Volume2,
+  VolumeX,
+  Cpu,
+  Play,
+  Info,
+  ArrowLeft,
+  LogOut,
+  LayoutGrid,
+  Trophy,
+  Activity,
+  BookOpen,
+  User,
+} from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { ProfileModal } from '../components/ProfileModal';
 import { MethodsPage } from './MethodsPage';
@@ -14,6 +28,9 @@ import './HomeHub.css';
 
 const LeaderboardsPage = lazy(() =>
   import('./LeaderboardsPage').then((m) => ({ default: m.LeaderboardsPage }))
+);
+const LabLogPage = lazy(() =>
+  import('./LabLog').then((m) => ({ default: m.LabLog }))
 );
 
 const labLogFallback = (
@@ -159,6 +176,7 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
   const [activeTab, setActiveTab] = useState('hub');
   const [flippedCard, setFlippedCard] = useState(null);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [muted, setMuted] = useState(soundEngine.isMuted());
   const [hwOpen, setHwOpen] = useState(false);
   const [hwInfo, setHwInfo] = useState(() => {
@@ -273,19 +291,14 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
           </div>
 
           {user ? (
-            <>
-              <button type="button" className="user-avatar-btn" onClick={() => setProfileOpen(true)} title="Edit profile" aria-label="Open profile">
-                {user.avatar && <img src={user.avatar} alt="" className="user-avatar-img" />}
-                <span>{user.name?.split(' ')[0] || 'Account'}</span>
-              </button>
-              <button type="button" className="mobile-logout-btn" onClick={() => onLogout?.()} title="Sign out" aria-label="Sign out">
-                <LogOut size={15} />
-                <span>Logout</span>
-              </button>
-            </>
+            <button type="button" className="user-avatar-btn" onClick={() => setProfileOpen(true)} title="Edit profile" aria-label="Open profile">
+              {user.avatar && <img src={user.avatar} alt="" className="user-avatar-img" />}
+              <span>{user.name?.split(' ')[0] || 'Account'}</span>
+            </button>
           ) : (
             <TactileButton
               variant="glass"
+              className="desktop-link-google"
               onPress={() => {
                 window.location.href = `${API_BASE}/api/auth/google`;
               }}
@@ -297,18 +310,98 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
 
           <TactileButton
             variant="glass"
+            className="hub-mute-btn"
             onPress={handleToggleMute}
             aria-label={muted ? 'Unmute audio' : 'Mute audio'}
             style={{ padding: '7px 10px' }}
           >
             {muted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </TactileButton>
+
+          <div className="mobile-account-wrap">
+            <button
+              type="button"
+              className="mobile-account-btn"
+              onClick={() => setMobileMenuOpen((o) => !o)}
+              aria-expanded={mobileMenuOpen}
+              aria-label="Account and device menu"
+            >
+              {user?.avatar ? (
+                <img src={user.avatar} alt="" className="user-avatar-img" />
+              ) : (
+                <User size={15} />
+              )}
+              <span>{user ? (user.name?.split(' ')[0] || 'Account') : 'Guest'}</span>
+            </button>
+
+            {mobileMenuOpen && (
+              <div className="liquid-glass mobile-account-popover">
+                <div className="mobile-popover-hw">
+                  <div className="mobile-popover-hw-row">
+                    <Cpu size={14} />
+                    <span>{hwInfo.hz}Hz · {formatInputLabel(hwInfo.input)}</span>
+                  </div>
+                  <span className="mobile-popover-meta">Frame {hwInfo.frameMs} ms</span>
+                </div>
+                <TactileButton
+                  variant="secondary"
+                  onPress={handleRecheckTiming}
+                  style={{ padding: '8px 12px', fontSize: '0.8rem', width: '100%' }}
+                >
+                  Recheck Timing
+                </TactileButton>
+
+                {user ? (
+                  <>
+                    <div className="mobile-popover-user">
+                      <span className="mobile-popover-handle">@{user.handle || 'player'}</span>
+                      <button
+                        type="button"
+                        className="mobile-popover-edit"
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          setProfileOpen(true);
+                        }}
+                      >
+                        Edit profile
+                      </button>
+                    </div>
+                    <TactileButton
+                      variant="glass"
+                      onPress={() => {
+                        setMobileMenuOpen(false);
+                        onLogout?.();
+                      }}
+                      style={{ padding: '8px 12px', fontSize: '0.82rem', width: '100%' }}
+                    >
+                      <LogOut size={14} />
+                      Logout
+                    </TactileButton>
+                  </>
+                ) : (
+                  <TactileButton
+                    variant="primary"
+                    onPress={() => {
+                      window.location.href = `${API_BASE}/api/auth/google`;
+                    }}
+                    style={{ padding: '8px 12px', fontSize: '0.82rem', width: '100%' }}
+                  >
+                    Link Google
+                  </TactileButton>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       </header>
 
       {activeTab === 'leaderboards' ? (
         <Suspense fallback={labLogFallback}>
           <LeaderboardsPage isGuest={!user} />
+        </Suspense>
+      ) : activeTab === 'lab' ? (
+        <Suspense fallback={labLogFallback}>
+          <LabLogPage />
         </Suspense>
       ) : activeTab === 'methods' ? (
         <MethodsPage />
@@ -422,6 +515,28 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
           }}
         />
       )}
+
+      <nav className="mobile-bottom-dock" aria-label="Mobile navigation">
+        {[
+          { id: 'hub', label: 'Hub', Icon: LayoutGrid },
+          { id: 'leaderboards', label: 'Boards', Icon: Trophy },
+          { id: 'lab', label: 'Log', Icon: Activity },
+          { id: 'methods', label: 'Methods', Icon: BookOpen },
+        ].map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => {
+              setMobileMenuOpen(false);
+              setActiveTab(id);
+            }}
+            className={`mobile-dock-tab ${activeTab === id ? 'is-active' : ''}`}
+          >
+            <Icon size={18} />
+            <span>{label}</span>
+          </button>
+        ))}
+      </nav>
     </div>
   );
 }

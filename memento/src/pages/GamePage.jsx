@@ -48,6 +48,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
 
   const [chartTab, setChartTab] = useState('trend'); // 'trend' | 'distribution'
   const [dockTab, setDockTab] = useState('history'); // 'history' | 'leaderboard'
+  const [mobileDockTab, setMobileDockTab] = useState('history'); // 'history' | 'trend' | 'dist' | 'board'
   const [showAllHistory, setShowAllHistory] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState(null);
   const [boardInputType, setBoardInputType] = useState(() =>
@@ -173,7 +174,8 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
       <header className="game-cmd-bar">
         <button type="button" className="game-page-back" onClick={onBack}>
           <ArrowLeft size={15} />
-          <span>Back to Hub</span>
+          <span className="game-back-desktop">Back to Hub</span>
+          <span className="game-back-mobile">Hub</span>
         </button>
 
         <div className="game-cmd-center">
@@ -713,6 +715,122 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             )}
           </section>
         </aside>
+
+        {/* Mobile-only 4-way Analytics Dock */}
+        <section className={`liquid-glass game-mobile-dock ${isTrialActive ? 'is-dimmed' : ''}`}>
+          <div className="game-mobile-seg" role="tablist" aria-label="Mobile telemetry">
+            {[
+              { id: 'history', label: 'History' },
+              { id: 'trend', label: 'Trends' },
+              { id: 'dist', label: 'Dist' },
+              { id: 'board', label: 'Board' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={mobileDockTab === tab.id}
+                className={`game-seg-btn ${mobileDockTab === tab.id ? 'is-active' : ''}`}
+                onClick={() => setMobileDockTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {mobileDockTab === 'history' ? (
+            <div style={{ display: 'grid', gap: '10px' }}>
+              <div className="lab-table-wrap">
+                <table className="lab-table">
+                  <thead>
+                    <tr>
+                      <th>Date</th>
+                      <th>Input</th>
+                      <th>Result</th>
+                      <th>Status</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visibleHistory.map((s) => {
+                      const isValid = s.status === 'completed';
+                      const resultText =
+                        isGrid || isPair || isStroop
+                          ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
+                          : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
+                      return (
+                        <tr
+                          key={s._id}
+                          className={selectedSessionId === s._id ? 'lab-row-selected' : ''}
+                        >
+                          <td>{new Date(s.createdAt).toLocaleDateString()}</td>
+                          <td>{s.deviceContext?.inputType || 'unknown'}</td>
+                          <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
+                          <td>
+                            <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
+                              {isValid ? 'Completed' : 'Not completed'}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {!loadingHistory && modeHistory.length === 0 && (
+                      <tr>
+                        <td colSpan={4} style={{ color: 'var(--text-muted)' }}>
+                          No runs recorded for {currentModeStr} yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+
+              {modeHistory.length > 5 && (
+                <button
+                  type="button"
+                  className="an-pill"
+                  style={{ width: 'fit-content' }}
+                  onClick={() => setShowAllHistory((v) => !v)}
+                >
+                  {showAllHistory ? 'Show less' : `Show all (${modeHistory.length})`}
+                </button>
+              )}
+            </div>
+          ) : mobileDockTab === 'trend' ? (
+            <Suspense fallback={<div className="an-empty">Loading chart...</div>}>
+              <GameTrendChart
+                gameType={initialConfig.gameType}
+                sessions={trendSessions}
+                onSelectSession={(sid) => {
+                  setSelectedSessionId(sid);
+                  setShowAllHistory(true);
+                  setMobileDockTab('history');
+                }}
+              />
+            </Suspense>
+          ) : mobileDockTab === 'dist' ? (
+            <Suspense fallback={<div className="an-empty">Loading distribution...</div>}>
+              <CommunityDistributionChart
+                gameType={initialConfig.gameType}
+                mode={currentModeStr}
+                inputType={boardInputType}
+                refreshKey={refreshKey}
+              />
+            </Suspense>
+          ) : (
+            <GameLeaderboard
+              gameType={initialConfig.gameType}
+              mode={currentModeStr}
+              inputType={boardInputType}
+              onInputTypeChange={setBoardInputType}
+              limit={10}
+              refreshKey={refreshKey}
+              isGuest={isGuest}
+              onPromptSignIn={() => {
+                window.location.href = `${API_BASE}/api/auth/google`;
+              }}
+            />
+          )}
+        </section>
       </div>
     </div>
   );

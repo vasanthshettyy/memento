@@ -188,6 +188,30 @@
   filter: drop-shadow(0 0 16px rgba(239, 68, 68, 0.95));
 }
 
+@media (max-width: 767px) {
+  .gf-wrap {
+    gap: 10px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .gf-turn-banner {
+    padding: 6px 14px;
+    font-size: 0.84rem;
+  }
+
+  .gf-stage {
+    height: min(360px, 52dvh);
+  }
+
+  .gf-svg {
+    width: 100%;
+    height: 100%;
+    max-height: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .gf-kelp,
   .gf-ray,

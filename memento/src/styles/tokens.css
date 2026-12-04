@@ -58,3 +58,15 @@ body {
 #root {
   min-height: 100vh;
 }
+
+@media (max-width: 767px) {
+  body {
+    overflow-x: clip;
+  }
+
+  button,
+  a,
+  [role='button'] {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
