@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, Cpu } from 'lucide-react';
+import { ArrowRight, Cpu, Eye, EyeOff } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { getDeviceContext } from '../utils/deviceTelemetry';
 import { API_BASE } from '../utils/api';
@@ -16,11 +16,28 @@ function GoogleMark() {
   );
 }
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+function getPasswordStrength(pw) {
+  if (!pw) return { score: 0, label: '', tone: 'muted' };
+  if (pw.length < 8) return { score: 1, label: 'Too short (min 8 chars)', tone: 'vermilion' };
+  let score = 1;
+  if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score += 1;
+  if (/\d/.test(pw)) score += 1;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+  if (score <= 1) return { score: 1, label: 'Weak · add numbers or capitals', tone: 'vermilion' };
+  if (score === 2) return { score: 2, label: 'Fair · add a number or symbol', tone: 'amber' };
+  if (score === 3) return { score: 3, label: 'Good', tone: 'sky' };
+  return { score: 4, label: 'Strong', tone: 'green' };
+}
+
 export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '' }) {
   const [intent, setIntent] = useState('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [localError, setLocalError] = useState('');
   const cardRef = useRef(null);
   const canvasRef = useRef(null);
   const device = getDeviceContext();
@@ -109,9 +126,30 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
     window.location.href = `${API_BASE}/api/auth/google`;
   };
 
+  const trimmedName = name.trim();
+  const isNameValid = trimmedName.length >= 2;
+  const showNameInvalid = name.length > 0 && !isNameValid;
+  const trimmedEmail = email.trim();
+  const isEmailValid = EMAIL_RE.test(trimmedEmail);
+  const showEmailInvalid = email.length > 0 && !isEmailValid;
+  const showEmailValid = trimmedEmail.length > 0 && isEmailValid;
+  const isPasswordValid = password.length >= 8;
+  const showPasswordInvalid = password.length > 0 && !isPasswordValid;
+  const pwStrength = getPasswordStrength(password);
+  const displayError = localError || error;
+
   const handleFormSubmit = (e) => {
     e.preventDefault();
-    onEmailAuth?.({ intent, name, email, password });
+    if (!isEmailValid) {
+      setLocalError('Enter a valid email address (e.g. name@domain.com).');
+      return;
+    }
+    if (!isPasswordValid) {
+      setLocalError('Password must be at least 8 characters.');
+      return;
+    }
+    setLocalError('');
+    onEmailAuth?.({ intent, name: trimmedName, email: trimmedEmail, password });
   };
 
   return (
@@ -204,7 +242,7 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
               role="tab"
               aria-selected={intent === 'signin'}
               className={`auth-tab ${intent === 'signin' ? 'is-active' : ''}`}
-              onClick={() => setIntent('signin')}
+              onClick={() => { setIntent('signin'); setLocalError(''); }}
             >
               Sign in
             </button>
@@ -213,34 +251,39 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
               role="tab"
               aria-selected={intent === 'signup'}
               className={`auth-tab ${intent === 'signup' ? 'is-active' : ''}`}
-              onClick={() => setIntent('signup')}
+              onClick={() => { setIntent('signup'); setLocalError(''); }}
             >
               New account
             </button>
           </div>
 
-          {error && (
+          {displayError && (
             <p
               role="alert"
               style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.875rem' }}
             >
-              {error}
+              {displayError}
             </p>
           )}
 
-          <form className="auth-form auth-stagger" style={{ '--d': '240ms' }} onSubmit={handleFormSubmit}>
+          <form className="auth-form auth-stagger" style={{ '--d': '240ms' }} onSubmit={handleFormSubmit} noValidate>
             {intent === 'signup' && (
               <div className="auth-field">
                 <label className="auth-label" htmlFor="auth-name">Name</label>
                 <input
                   id="auth-name"
                   type="text"
-                  className="auth-input"
+                  className={`auth-input ${showNameInvalid ? 'is-invalid' : name.length > 0 && isNameValid ? 'is-valid' : ''}`}
                   placeholder="Your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
                 />
+                {name.length > 0 && (
+                  <span className={`auth-field-hint ${isNameValid ? 'is-green' : 'is-vermilion'}`}>
+                    {isNameValid ? 'Valid name' : 'Enter at least 2 characters'}
+                  </span>
+                )}
               </div>
             )}
 
@@ -250,27 +293,64 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 id="auth-email"
                 type="email"
                 required
-                className="auth-input"
+                className={`auth-input ${showEmailInvalid ? 'is-invalid' : showEmailValid ? 'is-valid' : ''}`}
                 placeholder="you@example.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (localError) setLocalError('');
+                }}
+                aria-invalid={showEmailInvalid}
                 autoComplete="email"
               />
+              {email.length > 0 && (
+                <span className={`auth-field-hint ${isEmailValid ? 'is-green' : 'is-vermilion'}`}>
+                  {isEmailValid ? 'Valid email' : 'Invalid email format (e.g. name@domain.com)'}
+                </span>
+              )}
             </div>
 
             <div className="auth-field">
               <label className="auth-label" htmlFor="auth-password">Password</label>
-              <input
-                id="auth-password"
-                type="password"
-                required
-                minLength={8}
-                className="auth-input"
-                placeholder={intent === 'signup' ? 'At least 8 characters' : 'Your password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                autoComplete={intent === 'signup' ? 'new-password' : 'current-password'}
-              />
+              <div className="auth-input-wrap">
+                <input
+                  id="auth-password"
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  minLength={8}
+                  className={`auth-input auth-input--pw ${showPasswordInvalid ? 'is-invalid' : isPasswordValid ? 'is-valid' : ''}`}
+                  placeholder={intent === 'signup' ? 'At least 8 characters' : 'Your password'}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (localError) setLocalError('');
+                  }}
+                  autoComplete={intent === 'signup' ? 'new-password' : 'current-password'}
+                />
+                <button
+                  type="button"
+                  className="auth-pw-toggle"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              </div>
+              {password.length > 0 && (
+                <div className="auth-pw-meter-wrap" aria-live="polite">
+                  <div className="auth-pw-meter" aria-hidden="true">
+                    {[1, 2, 3, 4].map((step) => (
+                      <span
+                        key={step}
+                        className={`auth-pw-bar ${pwStrength.score >= step ? `is-${pwStrength.tone}` : ''}`}
+                      />
+                    ))}
+                  </div>
+                  <span className={`auth-field-hint is-${pwStrength.tone}`}>
+                    {pwStrength.label}
+                  </span>
+                </div>
+              )}
             </div>
 
             <TactileButton
