@@ -530,7 +530,7 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
         aria-label="Mobile navigation"
         style={{ '--active-idx': activeMobileIdx }}
       >
-        <span key={activeTab} className="mobile-dock-lens" aria-hidden="true" />
+        <span className="mobile-dock-lens" aria-hidden="true" />
         {mobileTabs.map(({ id, label, Icon }) => (
           <button
             key={id}
