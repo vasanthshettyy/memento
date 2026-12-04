@@ -1,7 +1,6 @@
 import { Router } from 'express';
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
-import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { Session } from '../models/Session.js';
 
@@ -11,7 +10,6 @@ const scryptAsync = promisify(crypto.scrypt);
 const COOKIE_NAME = 'memento_token';
 const GUEST_COOKIE = 'memento_guest';
 const OAUTH_STATE_COOKIE = 'memento_oauth_state';
-const DEV_FALLBACK_SECRET = crypto.randomBytes(32).toString('hex');
 
 const authAttempts = new Map();
 function checkRateLimit(ip) {
@@ -88,13 +86,9 @@ function formatUser(user) {
 }
 
 export function readAuthUser(req) {
-  const token = req.cookies?.[COOKIE_NAME];
-  if (!token) return null;
-  try {
-    return jwt.verify(token, getJwtSecret());
-  } catch {
-    return null;
-  }
+  const userId = req.signedCookies?.[COOKIE_NAME];
+  if (!userId || typeof userId !== 'string') return null;
+  return { userId };
 }
 
 router.get('/google', (req, res) => {
@@ -182,11 +176,7 @@ router.get('/google/callback', async (req, res) => {
       });
     }
 
-    const token = jwt.sign({ userId: user._id.toString() }, getJwtSecret(), {
-      expiresIn: '30d',
-    });
-
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    res.cookie(COOKIE_NAME, user._id.toString(), { ...cookieOptions(), signed: true });
     res.redirect(clientUrl);
   } catch (err) {
     console.error('Google OAuth callback error:', err);
@@ -223,8 +213,7 @@ router.post('/signup', async (req, res) => {
       passwordHash: await hashPassword(password),
     });
 
-    const token = jwt.sign({ userId: user._id.toString() }, getJwtSecret(), { expiresIn: '30d' });
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    res.cookie(COOKIE_NAME, user._id.toString(), { ...cookieOptions(), signed: true });
     res.status(201).json({ user: formatUser(user) });
   } catch (err) {
     console.error('Signup error:', err);
@@ -249,8 +238,7 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid email or password.' });
     }
 
-    const token = jwt.sign({ userId: user._id.toString() }, getJwtSecret(), { expiresIn: '30d' });
-    res.cookie(COOKIE_NAME, token, cookieOptions());
+    res.cookie(COOKIE_NAME, user._id.toString(), { ...cookieOptions(), signed: true });
     res.json({ user: formatUser(user) });
   } catch (err) {
     console.error('Login error:', err);
