@@ -6,6 +6,7 @@ import { GlowFish } from '../games/GlowFish';
 import { PairMatch } from '../games/PairMatch';
 import { StroopTest } from '../games/StroopTest';
 import { GameLeaderboard } from '../components/analytics/GameLeaderboard';
+import { GlassShimmer, GridPulseLoader } from '../components/loaders/MementoLoaders';
 import { GuestSyncBanner } from './AuthGate';
 import { getDeviceContext, subscribeDeviceContext } from '../utils/deviceTelemetry';
 import { API_BASE } from '../utils/api';
@@ -43,6 +44,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
 
   const [hasStarted, setHasStarted] = useState(false);
   const [starting, setStarting] = useState(false);
+  const [savingSlow, setSavingSlow] = useState(false);
   const [runKey, setRunKey] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -91,6 +93,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
         : `corsi_${mode}`;
 
   const beginRun = useCallback(async () => {
+    if (starting) return;
     setLatestResult(null);
     setSaveWarning('');
     if (!isStroop && onSessionStart) {
@@ -110,7 +113,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
     }
     setHasStarted(true);
     setRunKey((k) => k + 1);
-  }, [isStroop, onSessionStart, initialConfig.gameType, currentModeStr]);
+  }, [starting, isStroop, onSessionStart, initialConfig.gameType, currentModeStr]);
 
   const handleComplete = useCallback(
     async (result) => {
@@ -118,7 +121,10 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
       setSaveWarning('');
       const sessionId = activeSessionIdRef.current;
       activeSessionIdRef.current = null;
+      const slowTimer = window.setTimeout(() => setSavingSlow(true), 250);
       const saveRes = await onSessionSaved?.(result, sessionId);
+      window.clearTimeout(slowTimer);
+      setSavingSlow(false);
       if (saveRes && !saveRes.ok) {
         setSaveWarning(saveRes.error || 'Could not save session to server.');
       } else if (saveRes?.data?.metrics) {
@@ -326,12 +332,25 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                       {latestResult.mode}
                     </div>
                   </div>
-                  <TactileButton variant="primary" onPress={() => resetRun(true)} className="game-start-btn" style={{ padding: '8px 16px', fontSize: '0.88rem' }}>
-                    <RotateCcw size={15} />
-                    Play Again
+                  <TactileButton
+                    variant="primary"
+                    disabled={starting}
+                    onPress={() => resetRun(true)}
+                    className="game-start-btn"
+                    style={{ padding: '8px 16px', fontSize: '0.88rem' }}
+                  >
+                    {starting ? (
+                      <GridPulseLoader size="sm" label="Starting" />
+                    ) : (
+                      <>
+                        <RotateCcw size={15} />
+                        Play Again
+                      </>
+                    )}
                   </TactileButton>
                 </div>
 
+                {savingSlow && <GridPulseLoader size="sm" label="Saving run" />}
                 {isGuest && <GuestSyncBanner />}
                 {saveWarning && (
                   <p style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.84rem' }}>
@@ -496,15 +515,19 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                 )}
 
                 <div className="game-start-overlay">
-                  <TactileButton
-                    variant="primary"
-                    disabled={starting}
-                    onPress={beginRun}
-                    className="game-start-btn"
-                  >
-                    <Play size={16} />
-                    {starting ? 'Starting...' : 'Start Game'}
-                  </TactileButton>
+                  {starting ? (
+                    <GridPulseLoader label="Initializing session" />
+                  ) : (
+                    <TactileButton
+                      variant="primary"
+                      disabled={starting}
+                      onPress={beginRun}
+                      className="game-start-btn"
+                    >
+                      <Play size={16} />
+                      Start Game
+                    </TactileButton>
+                  )}
                   {saveWarning && (
                     <p style={{ margin: 0, color: 'var(--accent-vermilion)', fontSize: '0.84rem' }}>
                       {saveWarning}
@@ -591,7 +614,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             </div>
 
             {chartTab === 'trend' ? (
-              <Suspense fallback={<div className="an-empty">Loading chart...</div>}>
+              <Suspense fallback={<GlassShimmer variant="chart" />}>
                 <GameTrendChart
                   gameType={initialConfig.gameType}
                   sessions={trendSessions}
@@ -603,7 +626,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                 />
               </Suspense>
             ) : (
-              <Suspense fallback={<div className="an-empty">Loading distribution...</div>}>
+              <Suspense fallback={<GlassShimmer variant="chart" />}>
                 <CommunityDistributionChart
                   gameType={initialConfig.gameType}
                   mode={currentModeStr}
@@ -643,6 +666,109 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
             </div>
 
             {dockTab === 'history' ? (
+              loadingHistory && modeHistory.length === 0 ? (
+                <GlassShimmer variant="table" rows={5} />
+              ) : (
+                <div style={{ display: 'grid', gap: '10px' }}>
+                  <div className="lab-table-wrap">
+                    <table className="lab-table">
+                      <thead>
+                        <tr>
+                          <th>Date</th>
+                          <th>Input</th>
+                          <th>Result</th>
+                          <th>Status</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {visibleHistory.map((s) => {
+                          const isValid = s.status === 'completed';
+                          const resultText =
+                            isGrid || isPair || isStroop
+                              ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
+                              : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
+                          return (
+                            <tr
+                              key={s._id}
+                              className={selectedSessionId === s._id ? 'lab-row-selected' : ''}
+                            >
+                              <td>{new Date(s.createdAt).toLocaleDateString()}</td>
+                              <td>{s.deviceContext?.inputType || 'unknown'}</td>
+                              <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
+                              <td>
+                                <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
+                                  {isValid ? 'Completed' : 'Not completed'}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                        {!loadingHistory && modeHistory.length === 0 && (
+                          <tr>
+                            <td colSpan={4} style={{ color: 'var(--text-muted)' }}>
+                              No runs recorded for {currentModeStr} yet.
+                            </td>
+                          </tr>
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+
+                  {modeHistory.length > 5 && (
+                    <button
+                      type="button"
+                      className="an-pill"
+                      style={{ width: 'fit-content' }}
+                      onClick={() => setShowAllHistory((v) => !v)}
+                    >
+                      {showAllHistory ? 'Show less' : `Show all (${modeHistory.length})`}
+                    </button>
+                  )}
+                </div>
+              )
+            ) : (
+              <GameLeaderboard
+                gameType={initialConfig.gameType}
+                mode={currentModeStr}
+                inputType={boardInputType}
+                onInputTypeChange={setBoardInputType}
+                limit={10}
+                refreshKey={refreshKey}
+                isGuest={isGuest}
+                onPromptSignIn={() => {
+                  window.location.href = `${API_BASE}/api/auth/google`;
+                }}
+              />
+            )}
+          </section>
+        </aside>
+
+        {/* Mobile-only 4-way Analytics Dock */}
+        <section className={`liquid-glass game-mobile-dock ${isTrialActive ? 'is-dimmed' : ''}`}>
+          <div className="game-mobile-seg" role="tablist" aria-label="Mobile telemetry">
+            {[
+              { id: 'history', label: 'History' },
+              { id: 'trend', label: 'Trends' },
+              { id: 'dist', label: 'Dist' },
+              { id: 'board', label: 'Board' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={mobileDockTab === tab.id}
+                className={`game-seg-btn ${mobileDockTab === tab.id ? 'is-active' : ''}`}
+                onClick={() => setMobileDockTab(tab.id)}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {mobileDockTab === 'history' ? (
+            loadingHistory && modeHistory.length === 0 ? (
+              <GlassShimmer variant="table" rows={5} />
+            ) : (
               <div style={{ display: 'grid', gap: '10px' }}>
                 <div className="lab-table-wrap">
                   <table className="lab-table">
@@ -699,104 +825,9 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
                   </button>
                 )}
               </div>
-            ) : (
-              <GameLeaderboard
-                gameType={initialConfig.gameType}
-                mode={currentModeStr}
-                inputType={boardInputType}
-                onInputTypeChange={setBoardInputType}
-                limit={10}
-                refreshKey={refreshKey}
-                isGuest={isGuest}
-                onPromptSignIn={() => {
-                  window.location.href = `${API_BASE}/api/auth/google`;
-                }}
-              />
-            )}
-          </section>
-        </aside>
-
-        {/* Mobile-only 4-way Analytics Dock */}
-        <section className={`liquid-glass game-mobile-dock ${isTrialActive ? 'is-dimmed' : ''}`}>
-          <div className="game-mobile-seg" role="tablist" aria-label="Mobile telemetry">
-            {[
-              { id: 'history', label: 'History' },
-              { id: 'trend', label: 'Trends' },
-              { id: 'dist', label: 'Dist' },
-              { id: 'board', label: 'Board' },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={mobileDockTab === tab.id}
-                className={`game-seg-btn ${mobileDockTab === tab.id ? 'is-active' : ''}`}
-                onClick={() => setMobileDockTab(tab.id)}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          {mobileDockTab === 'history' ? (
-            <div style={{ display: 'grid', gap: '10px' }}>
-              <div className="lab-table-wrap">
-                <table className="lab-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Input</th>
-                      <th>Result</th>
-                      <th>Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {visibleHistory.map((s) => {
-                      const isValid = s.status === 'completed';
-                      const resultText =
-                        isGrid || isPair || isStroop
-                          ? `${((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)}s`
-                          : `Span ${s.metrics?.maxReliableSpan ?? 0}`;
-                      return (
-                        <tr
-                          key={s._id}
-                          className={selectedSessionId === s._id ? 'lab-row-selected' : ''}
-                        >
-                          <td>{new Date(s.createdAt).toLocaleDateString()}</td>
-                          <td>{s.deviceContext?.inputType || 'unknown'}</td>
-                          <td style={{ fontFamily: 'var(--font-mono)' }}>{resultText}</td>
-                          <td>
-                            <span className={`status-badge ${isValid ? 'is-valid' : 'is-invalid'}`}>
-                              {isValid ? 'Completed' : 'Not completed'}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {!loadingHistory && modeHistory.length === 0 && (
-                      <tr>
-                        <td colSpan={4} style={{ color: 'var(--text-muted)' }}>
-                          No runs recorded for {currentModeStr} yet.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              </div>
-
-              {modeHistory.length > 5 && (
-                <button
-                  type="button"
-                  className="an-pill"
-                  style={{ width: 'fit-content' }}
-                  onClick={() => setShowAllHistory((v) => !v)}
-                >
-                  {showAllHistory ? 'Show less' : `Show all (${modeHistory.length})`}
-                </button>
-              )}
-            </div>
+            )
           ) : mobileDockTab === 'trend' ? (
-            <Suspense fallback={<div className="an-empty">Loading chart...</div>}>
+            <Suspense fallback={<GlassShimmer variant="chart" />}>
               <GameTrendChart
                 gameType={initialConfig.gameType}
                 sessions={trendSessions}
@@ -808,7 +839,7 @@ export function GamePage({ initialConfig, isGuest, summary, onBack, onSessionSta
               />
             </Suspense>
           ) : mobileDockTab === 'dist' ? (
-            <Suspense fallback={<div className="an-empty">Loading distribution...</div>}>
+            <Suspense fallback={<GlassShimmer variant="chart" />}>
               <CommunityDistributionChart
                 gameType={initialConfig.gameType}
                 mode={currentModeStr}

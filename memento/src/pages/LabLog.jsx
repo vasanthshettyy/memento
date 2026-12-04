@@ -11,6 +11,7 @@ import {
 import { getDeviceContext } from '../utils/deviceTelemetry';
 import { API_BASE } from '../utils/api';
 import { formatModeLabel, MODES_BY_GAME } from '../games/gameConfig';
+import { GlassShimmer } from '../components/loaders/MementoLoaders';
 import './LabLog.css';
 
 export function LabLog() {
@@ -133,9 +134,7 @@ export function LabLog() {
 
       <div className="lab-chart-box">
         {loading ? (
-          <p style={{ margin: '100px 0 0 24px', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-            Loading runs...
-          </p>
+          <GlassShimmer variant="chart" />
         ) : chartData.length === 0 ? (
           <p style={{ margin: '100px 0 0 24px', color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             No completed {inputType} runs for {mode} yet.

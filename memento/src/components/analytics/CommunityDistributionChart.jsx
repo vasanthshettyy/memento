@@ -10,6 +10,7 @@ import {
   ReferenceLine,
   ResponsiveContainer,
 } from 'recharts';
+import { GlassShimmer } from '../loaders/MementoLoaders';
 import './analytics.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -65,7 +66,7 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
   }, [gameType, mode, inputType, refreshKey]);
 
   if (loading && !data) {
-    return <div className="an-empty">Loading community distribution...</div>;
+    return <GlassShimmer variant="chart" />;
   }
 
   if (!data || !data.readyForCurve) {

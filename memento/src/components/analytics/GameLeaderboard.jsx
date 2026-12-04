@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { GlassShimmer } from '../loaders/MementoLoaders';
 import './analytics.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
@@ -103,7 +104,7 @@ export function GameLeaderboard({
       </div>
 
       {loading && !data ? (
-        <div className="an-empty">Loading leaderboard...</div>
+        <GlassShimmer variant="table" rows={5} />
       ) : entries.length === 0 ? (
         <div className="an-empty">No ranked runs yet for this board.</div>
       ) : (

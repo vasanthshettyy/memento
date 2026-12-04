@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AuthGate } from './pages/AuthGate';
 import { HomeHub } from './pages/HomeHub';
 import { GamePage } from './pages/GamePage';
+import { OrbitalLoader } from './components/loaders/MementoLoaders';
 import { getDeviceContext, initDeviceTelemetry } from './utils/deviceTelemetry';
 import { API_BASE } from './utils/api';
 
@@ -9,6 +10,8 @@ export default function App() {
   const [auth, setAuth] = useState({ user: null, guestId: null, ready: false });
   const [summary, setSummary] = useState({ bests: {}, recent: [] });
   const [loading, setLoading] = useState(false);
+  const [slowBoot, setSlowBoot] = useState(false);
+  const [slowSummary, setSlowSummary] = useState(false);
   const [error, setError] = useState(() => {
     const authErr = new URLSearchParams(window.location.search).get('auth_error');
     return authErr ? `Google sign-in failed (${authErr}). Try again or use email.` : '';
@@ -24,11 +27,22 @@ export default function App() {
   }, []);
 
   const loadSummary = useCallback(() => {
+    const timer = window.setTimeout(() => setSlowSummary(true), 180);
     fetch(`${API_BASE}/api/sessions/summary`, { credentials: 'include' })
       .then((r) => (r.ok ? r.json() : { bests: {}, recent: [] }))
       .then((data) => setSummary(data))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        window.clearTimeout(timer);
+        setSlowSummary(false);
+      });
   }, []);
+
+  useEffect(() => {
+    if (auth.ready) return;
+    const timer = window.setTimeout(() => setSlowBoot(true), 3500);
+    return () => window.clearTimeout(timer);
+  }, [auth.ready]);
 
   const mergeGuestIfPresent = useCallback(async () => {
     try {
@@ -207,21 +221,11 @@ export default function App() {
 
   if (!auth.ready) {
     return (
-      <div
-        role="status"
-        aria-live="polite"
-        aria-busy="true"
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          color: 'var(--text-muted)',
-          fontFamily: 'var(--font-sans)',
-          fontSize: '0.9rem',
-        }}
-      >
-        Loading Memento…
-      </div>
+      <OrbitalLoader
+        fullscreen
+        label="Calibrating workspace"
+        sublabel={slowBoot ? 'Waking up server — a few seconds on first visit' : ''}
+      />
     );
   }
 
@@ -234,6 +238,10 @@ export default function App() {
         error={error}
       />
     );
+  }
+
+  if (!selectedGame && slowSummary) {
+    return <OrbitalLoader fullscreen label="Syncing workspace" />;
   }
 
   if (selectedGame) {

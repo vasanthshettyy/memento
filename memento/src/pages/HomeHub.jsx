@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { ProfileModal } from '../components/ProfileModal';
+import { OrbitalLoader } from '../components/loaders/MementoLoaders';
 import { MethodsPage } from './MethodsPage';
 import { soundEngine } from '../audio/soundEngine';
 import {
@@ -31,12 +32,6 @@ const LeaderboardsPage = lazy(() =>
 );
 const LabLogPage = lazy(() =>
   import('./LabLog').then((m) => ({ default: m.LabLog }))
-);
-
-const labLogFallback = (
-  <section className="liquid-glass" style={{ padding: '24px', color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-    Loading…
-  </section>
 );
 
 function formatInputLabel(str) {
@@ -404,11 +399,11 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
       </header>
 
       {activeTab === 'leaderboards' ? (
-        <Suspense fallback={labLogFallback}>
+        <Suspense fallback={<OrbitalLoader label="Loading boards" />}>
           <LeaderboardsPage isGuest={!user} />
         </Suspense>
       ) : activeTab === 'lab' ? (
-        <Suspense fallback={labLogFallback}>
+        <Suspense fallback={<OrbitalLoader label="Loading lab log" />}>
           <LabLogPage />
         </Suspense>
       ) : activeTab === 'methods' ? (
