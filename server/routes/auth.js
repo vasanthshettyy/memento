@@ -313,7 +313,8 @@ router.get('/me', async (req, res) => {
 });
 
 router.post('/logout', (req, res) => {
-  res.clearCookie(COOKIE_NAME);
+  const { httpOnly, secure, sameSite } = cookieOptions();
+  res.clearCookie(COOKIE_NAME, { httpOnly, secure, sameSite });
   res.json({ ok: true });
 });
 
