@@ -369,9 +369,16 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
             <button
               type="button"
               className="mobile-account-btn"
-              onClick={() => setMobileMenuOpen((o) => !o)}
-              aria-expanded={mobileMenuOpen}
-              aria-label="Account and device menu"
+              onClick={() => {
+                if (user) {
+                  setMobileMenuOpen(false);
+                  setProfileOpen(true);
+                } else {
+                  setMobileMenuOpen((o) => !o);
+                }
+              }}
+              aria-expanded={user ? profileOpen : mobileMenuOpen}
+              aria-label={user ? 'Open profile' : 'Device and account menu'}
             >
               {user?.avatar ? (
                 <img src={user.avatar} alt="" className="user-avatar-img" />
@@ -594,6 +601,9 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
       {profileOpen && user && (
         <ProfileModal
           user={user}
+          hwInfo={hwInfo}
+          inputLabel={formatInputLabel(hwInfo.input)}
+          onRecheckTiming={handleRecheckTiming}
           onClose={() => setProfileOpen(false)}
           onUserUpdated={onUserUpdated}
           onLogout={() => {

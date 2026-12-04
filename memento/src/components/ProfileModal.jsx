@@ -1,10 +1,18 @@
 import { useState } from 'react';
-import { LogOut, X } from 'lucide-react';
+import { Cpu, LogOut, X } from 'lucide-react';
 import { TactileButton } from './TactileButton';
 import { API_BASE } from '../utils/api';
 import './ProfileModal.css';
 
-export function ProfileModal({ user, onClose, onUserUpdated, onLogout }) {
+export function ProfileModal({
+  user,
+  hwInfo,
+  inputLabel,
+  onRecheckTiming,
+  onClose,
+  onUserUpdated,
+  onLogout,
+}) {
   const [name, setName] = useState(user?.name || '');
   const [handle, setHandle] = useState(user?.handle || '');
   const [saving, setSaving] = useState(false);
@@ -60,6 +68,26 @@ export function ProfileModal({ user, onClose, onUserUpdated, onLogout }) {
             </div>
           </div>
         </div>
+
+        {hwInfo && (
+          <div className="pm-mobile-hw">
+            <div className="pm-mobile-hw-info">
+              <div className="pm-mobile-hw-row">
+                <Cpu size={14} />
+                <span>{hwInfo.hz}Hz · {inputLabel}</span>
+              </div>
+              <span className="pm-mobile-hw-meta">{hwInfo.frameMs} ms frame</span>
+            </div>
+            <TactileButton
+              type="button"
+              variant="secondary"
+              onPress={onRecheckTiming}
+              style={{ padding: '6px 10px', fontSize: '0.76rem', minHeight: '34px' }}
+            >
+              Recheck
+            </TactileButton>
+          </div>
+        )}
 
         <form className="pm-modal-form" onSubmit={handleSubmit}>
           <div>
