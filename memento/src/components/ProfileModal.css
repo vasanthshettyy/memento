@@ -101,3 +101,9 @@
   margin-top: 4px;
 }
 
+@media (max-width: 520px) {
+  .pm-modal-footer {
+    flex-wrap: wrap;
+  }
+}
+

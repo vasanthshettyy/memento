@@ -137,6 +137,10 @@
   object-fit: cover;
 }
 
+.mobile-logout-btn {
+  display: none;
+}
+
 .hub-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -354,6 +358,31 @@
   .hw-popover {
     right: auto;
     left: 0;
+  }
+
+  .hub-topbar {
+    gap: 12px;
+  }
+
+  .hub-topbar-left,
+  .hub-topbar-right {
+    width: 100%;
+    gap: 8px;
+  }
+
+  .mobile-logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    min-height: 44px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--text-primary);
+    font-size: 0.82rem;
+    cursor: pointer;
+    touch-action: manipulation;
   }
 
   .mode-pill,

@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
-import { Flame, Volume2, VolumeX, Cpu, Play, Info, ArrowLeft } from 'lucide-react';
+import { Flame, Volume2, VolumeX, Cpu, Play, Info, ArrowLeft, LogOut } from 'lucide-react';
 import { TactileButton } from '../components/TactileButton';
 import { ProfileModal } from '../components/ProfileModal';
 import { MethodsPage } from './MethodsPage';
@@ -273,10 +273,16 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
           </div>
 
           {user ? (
-            <button type="button" className="user-avatar-btn" onClick={() => setProfileOpen(true)} title="Edit profile">
-              {user.avatar && <img src={user.avatar} alt="" className="user-avatar-img" />}
-              <span>{user.name?.split(' ')[0] || 'Account'}</span>
-            </button>
+            <>
+              <button type="button" className="user-avatar-btn" onClick={() => setProfileOpen(true)} title="Edit profile" aria-label="Open profile">
+                {user.avatar && <img src={user.avatar} alt="" className="user-avatar-img" />}
+                <span>{user.name?.split(' ')[0] || 'Account'}</span>
+              </button>
+              <button type="button" className="mobile-logout-btn" onClick={() => onLogout?.()} title="Sign out" aria-label="Sign out">
+                <LogOut size={15} />
+                <span>Logout</span>
+              </button>
+            </>
           ) : (
             <TactileButton
               variant="glass"
