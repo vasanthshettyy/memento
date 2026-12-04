@@ -10,18 +10,8 @@ import {
 } from 'recharts';
 import { getDeviceContext } from '../utils/deviceTelemetry';
 import { API_BASE } from '../utils/api';
+import { formatModeLabel, MODES_BY_GAME } from '../games/gameConfig';
 import './LabLog.css';
-
-const MODES_BY_GAME = {
-  number_grid: ['schulte_15', 'schulte_25', 'schulte_40', 'schulte_50', 'recall_15', 'recall_25', 'recall_40', 'recall_50'],
-  glow_fish: ['corsi_forward', 'corsi_reverse'],
-  pair_match: [
-    'shapes_4x3', 'shapes_4x4', 'shapes_6x4',
-    'numbers_4x3', 'numbers_4x4', 'numbers_6x4',
-    'letters_4x3', 'letters_4x4', 'letters_6x4',
-  ],
-  stroop_test: ['classic_15', 'classic_25', 'classic_40', 'incongruent_15', 'incongruent_25', 'incongruent_40'],
-};
 
 export function LabLog() {
   const defaultInput = getDeviceContext().inputType === 'touch' ? 'touch' : 'mouse';
@@ -122,7 +112,7 @@ export function LabLog() {
         >
           {MODES_BY_GAME[gameType].map((m) => (
             <option key={m} value={m}>
-              {m}
+              {formatModeLabel(m)}
             </option>
           ))}
         </select>

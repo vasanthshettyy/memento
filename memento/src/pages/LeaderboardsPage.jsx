@@ -3,7 +3,7 @@ import { GameLeaderboard } from '../components/analytics/GameLeaderboard';
 import { CommunityDistributionChart } from '../components/analytics/CommunityDistributionChart';
 import { TactileButton } from '../components/TactileButton';
 import { getDeviceContext } from '../utils/deviceTelemetry';
-import { MODES_BY_GAME } from '../games/gameConfig';
+import { MODES_BY_GAME, formatModeLabel } from '../games/gameConfig';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000';
 
@@ -63,7 +63,7 @@ export function LeaderboardsPage({ isGuest = false }) {
         >
           {MODES_BY_GAME[gameType].map((m) => (
             <option key={m} value={m}>
-              {m}
+              {formatModeLabel(m)}
             </option>
           ))}
         </select>

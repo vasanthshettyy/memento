@@ -47,3 +47,20 @@ export const MODES_BY_GAME = {
     'incongruent_15', 'incongruent_25', 'incongruent_40',
   ],
 };
+
+export function formatModeLabel(mode) {
+  if (!mode) return '';
+  if (mode === 'corsi_forward') return 'Forward Sequence';
+  if (mode === 'corsi_reverse') return 'Reverse Sequence';
+
+  const [prefix, suffix] = mode.split('_');
+  if (prefix === 'schulte') return `Classic Search · ${suffix} Tiles`;
+  if (prefix === 'recall') return `Memory Flip · ${suffix} Tiles`;
+  if (prefix === 'classic') return `Classic Mix · ${suffix} Trials`;
+  if (prefix === 'incongruent') return `All Incongruent · ${suffix} Trials`;
+  if (['shapes', 'numbers', 'letters'].includes(prefix) && suffix) {
+    const label = prefix.charAt(0).toUpperCase() + prefix.slice(1);
+    return `${label} · ${suffix.replace('x', '×')}`;
+  }
+  return mode;
+}
