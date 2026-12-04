@@ -25,20 +25,39 @@ const DEMO_USERS = [
   { name: 'Liam Brooks', handle: 'Liam#E5F6', email: 'liam.demo@memento.local', password: 'DemoUser!123', streak: 4 },
   { name: 'Sana Patel', handle: 'Sana#789A', email: 'sana.demo@memento.local', password: 'DemoUser!123', streak: 9 },
   { name: 'Noah Kim', handle: 'Noah#BC12', email: 'noah.demo@memento.local', password: 'DemoUser!123', streak: 2 },
+  { name: 'Elena Rostova', handle: 'Elena#D4E5', email: 'elena.demo@memento.local', password: 'DemoUser!123', streak: 6 },
+  { name: 'Marcus Vance', handle: 'Marcus#F6A7', email: 'marcus.demo@memento.local', password: 'DemoUser!123', streak: 3 },
+  { name: 'Zara Khan', handle: 'Zara#89BC', email: 'zara.demo@memento.local', password: 'DemoUser!123', streak: 11 },
+  { name: 'Theo Laurent', handle: 'Theo#12DE', email: 'theo.demo@memento.local', password: 'DemoUser!123', streak: 4 },
+  { name: 'Chloe Park', handle: 'Chloe#34FA', email: 'chloe.demo@memento.local', password: 'DemoUser!123', streak: 8 },
 ];
 
 const BOARDS = [
-  { gameType: 'number_grid', mode: 'schulte_15', base: 11500, spread: 3500 },
-  { gameType: 'number_grid', mode: 'schulte_25', base: 22000, spread: 7000 },
-  { gameType: 'number_grid', mode: 'recall_15', base: 15000, spread: 4000 },
-  { gameType: 'number_grid', mode: 'recall_25', base: 28000, spread: 8000 },
+  { gameType: 'number_grid', mode: 'schulte_15', base: 10500, spread: 3500 },
+  { gameType: 'number_grid', mode: 'schulte_25', base: 21000, spread: 7000 },
+  { gameType: 'number_grid', mode: 'schulte_40', base: 38000, spread: 10000 },
+  { gameType: 'number_grid', mode: 'schulte_50', base: 51000, spread: 12000 },
+  { gameType: 'number_grid', mode: 'recall_15', base: 14500, spread: 4000 },
+  { gameType: 'number_grid', mode: 'recall_25', base: 27000, spread: 8000 },
+  { gameType: 'number_grid', mode: 'recall_40', base: 45000, spread: 11000 },
+  { gameType: 'number_grid', mode: 'recall_50', base: 59000, spread: 14000 },
   { gameType: 'glow_fish', mode: 'corsi_forward', base: 5, spread: 3 },
   { gameType: 'glow_fish', mode: 'corsi_reverse', base: 4, spread: 3 },
-  { gameType: 'pair_match', mode: 'shapes_4x3', base: 10, spread: 5 },
-  { gameType: 'pair_match', mode: 'shapes_4x4', base: 14, spread: 6 },
-  { gameType: 'pair_match', mode: 'numbers_4x4', base: 13, spread: 5 },
+  { gameType: 'pair_match', mode: 'shapes_4x3', base: 9, spread: 5 },
+  { gameType: 'pair_match', mode: 'shapes_4x4', base: 13, spread: 6 },
+  { gameType: 'pair_match', mode: 'shapes_6x4', base: 21, spread: 8 },
+  { gameType: 'pair_match', mode: 'numbers_4x3', base: 9, spread: 4 },
+  { gameType: 'pair_match', mode: 'numbers_4x4', base: 12, spread: 5 },
+  { gameType: 'pair_match', mode: 'numbers_6x4', base: 19, spread: 7 },
+  { gameType: 'pair_match', mode: 'letters_4x3', base: 10, spread: 4 },
+  { gameType: 'pair_match', mode: 'letters_4x4', base: 14, spread: 6 },
+  { gameType: 'pair_match', mode: 'letters_6x4', base: 22, spread: 8 },
+  { gameType: 'stroop_test', mode: 'classic_15', base: 680, spread: 210 },
   { gameType: 'stroop_test', mode: 'classic_25', base: 720, spread: 240 },
-  { gameType: 'stroop_test', mode: 'incongruent_25', base: 860, spread: 280 },
+  { gameType: 'stroop_test', mode: 'classic_40', base: 760, spread: 260 },
+  { gameType: 'stroop_test', mode: 'incongruent_15', base: 810, spread: 250 },
+  { gameType: 'stroop_test', mode: 'incongruent_25', base: 850, spread: 280 },
+  { gameType: 'stroop_test', mode: 'incongruent_40', base: 890, spread: 300 },
 ];
 
 async function run() {
@@ -77,7 +96,7 @@ async function run() {
     for (const inputType of ['mouse', 'touch']) {
       for (let uIdx = 0; uIdx < users.length; uIdx += 1) {
         const user = users[uIdx];
-        const runCount = 6 + Math.floor(Math.random() * 8); // 6..13 runs per user => ~40-50 total
+        const runCount = 4 + Math.floor(Math.random() * 5); // 4..8 runs per user => ~55-65 total per board
         for (let r = 0; r < runCount; r += 1) {
           const randomHoursAgo = 1 + Math.floor(Math.random() * (14 * 24));
           const createdAt = new Date(now - randomHoursAgo * 60 * 60 * 1000);

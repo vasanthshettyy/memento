@@ -73,10 +73,10 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
       <div className="an-card">
         <div className="an-header">
           <h3 className="an-title">Score Distribution</h3>
-          <span className="an-caption">n = {data?.n ?? 0}</span>
+          <span className="an-caption">{data?.n ?? 0} runs</span>
         </div>
         <div className="an-empty">
-          Collecting early baseline ({data?.n ?? 0}/5 valid runs)
+          Play 5 runs to unlock the community comparison ({data?.n ?? 0}/5 so far).
         </div>
       </div>
     );
@@ -93,10 +93,12 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
       <div className="an-header">
         <h3 className="an-title">Score Distribution</h3>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
-          <span className="an-caption">n = {n}</span>
-          {!readyForPercentile && <span className="an-badge">Early sample</span>}
+          <span className="an-caption">{n} runs</span>
+          {!readyForPercentile && <span className="an-badge">Warming up (&lt;30 runs)</span>}
           {readyForPercentile && userStats?.percentile !== null && userStats?.percentile !== undefined && (
-            <span className="an-badge an-badge--green">Top {Math.max(1, 100 - userStats.percentile)}%</span>
+            <span className="an-badge an-badge--green">
+              Better than {userStats.percentile}% of players
+            </span>
           )}
         </div>
       </div>
@@ -150,7 +152,7 @@ export function CommunityDistributionChart({ gameType, mode, inputType = 'mouse'
       <div className="an-legend">
         <span className="an-legend-item">
           <span className="an-dot" style={{ background: '#d55e00' }} />
-          Community avg: {formatMetric(communityMean, unit)}
+          Everyone&apos;s avg: {formatMetric(communityMean, unit)}
         </span>
         {userStats && (
           <>

@@ -12,23 +12,23 @@ import './analytics.css';
 
 const METRICS_BY_GAME = {
   number_grid: [
-    { id: 'totalTimeSec', label: 'Total Time (s)', extract: (s) => Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)) },
-    { id: 'meanIntervalMs', label: 'Mean Interval (ms)', extract: (s) => s.metrics?.meanIntervalMs ?? 0 },
-    { id: 'errors', label: 'Errors', extract: (s) => s.metrics?.errors ?? 0 },
+    { id: 'totalTimeSec', label: 'Time (s)', extract: (s) => Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)) },
+    { id: 'meanIntervalMs', label: 'Tap Pace (ms)', extract: (s) => s.metrics?.meanIntervalMs ?? 0 },
+    { id: 'errors', label: 'Mistakes', extract: (s) => s.metrics?.errors ?? 0 },
   ],
   glow_fish: [
-    { id: 'maxSpan', label: 'Max Span', extract: (s) => s.metrics?.maxReliableSpan ?? 0 },
-    { id: 'tapSpeed', label: 'Tap Speed (ms)', extract: (s) => s.metrics?.meanInterTapMs ?? 0 },
-    { id: 'spatialError', label: 'Spatial Error (px)', extract: (s) => s.metrics?.meanSpatialErrorPx ?? 0 },
+    { id: 'maxSpan', label: 'Best Span', extract: (s) => s.metrics?.maxReliableSpan ?? 0 },
+    { id: 'tapSpeed', label: 'Tap Pace (ms)', extract: (s) => s.metrics?.meanInterTapMs ?? 0 },
+    { id: 'spatialError', label: 'Miss Distance (px)', extract: (s) => s.metrics?.meanSpatialErrorPx ?? 0 },
   ],
   pair_match: [
     { id: 'moves', label: 'Moves', extract: (s) => s.metrics?.moves ?? 0 },
-    { id: 'totalTimeSec', label: 'Total Time (s)', extract: (s) => Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)) },
-    { id: 'errors', label: 'Errors', extract: (s) => s.metrics?.errors ?? 0 },
+    { id: 'totalTimeSec', label: 'Time (s)', extract: (s) => Number(((s.metrics?.totalTimeMs || 0) / 1000).toFixed(2)) },
+    { id: 'errors', label: 'Mistakes', extract: (s) => s.metrics?.errors ?? 0 },
   ],
   stroop_test: [
-    { id: 'meanRt', label: 'Mean RT (ms)', extract: (s) => s.metrics?.meanIntervalMs ?? 0 },
-    { id: 'interference', label: 'Interference (ms)', extract: (s) => s.metrics?.interferenceMs ?? 0 },
+    { id: 'meanRt', label: 'Reaction Speed (ms)', extract: (s) => s.metrics?.meanIntervalMs ?? 0 },
+    { id: 'interference', label: 'Slowdown (ms)', extract: (s) => s.metrics?.interferenceMs ?? 0 },
     { id: 'accuracy', label: 'Accuracy (%)', extract: (s) => s.metrics?.accuracy ?? 0 },
   ],
 };
@@ -40,7 +40,7 @@ function TrendTooltip({ active, payload, metricLabel }) {
     <div className="an-tooltip">
       <strong style={{ color: 'var(--text-primary)' }}>{pt.date}</strong>
       <span>{metricLabel}: <strong style={{ fontFamily: 'var(--font-mono)' }}>{pt.value}</strong></span>
-      <span style={{ color: 'var(--text-muted)' }}>Errors: {pt.errors} · {pt.validLabel}</span>
+      <span style={{ color: 'var(--text-muted)' }}>Mistakes: {pt.errors} · {pt.validLabel}</span>
     </div>
   );
 }
@@ -141,6 +141,12 @@ export function GameTrendChart({ gameType, sessions = [], onSelectSession }) {
             </AreaChart>
           </ResponsiveContainer>
         </div>
+      )}
+
+      {bandLow !== null && (
+        <span className="an-caption">
+          Shaded band shows your usual range ({bandLow}–{bandHigh}) — normal day-to-day variation.
+        </span>
       )}
     </div>
   );
