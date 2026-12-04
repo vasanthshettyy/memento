@@ -110,7 +110,10 @@ router.get('/', async (req, res) => {
     let myEntry = null;
     let guestPreview = null;
 
-    if (userId) {
+    const foundMe = entries.find((e) => e.isMe);
+    if (foundMe) {
+      myEntry = foundMe;
+    } else if (userId) {
       const mine = await Record.findOne({ userId, boardKey })
         .populate('userId', 'handle avatar')
         .lean();

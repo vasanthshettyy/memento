@@ -873,7 +873,7 @@
     padding: 5px;
     border-radius: 9999px;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     align-items: center;
     background: rgba(18, 21, 28, 0.78);
     backdrop-filter: blur(24px) saturate(180%);
@@ -888,7 +888,7 @@
     top: 5px;
     bottom: 5px;
     left: 5px;
-    width: calc((100% - 10px) / 4);
+    width: calc((100% - 10px) / 3);
     border-radius: 9999px;
     z-index: 1;
     pointer-events: none;

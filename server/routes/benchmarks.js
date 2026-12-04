@@ -247,7 +247,7 @@ router.get('/distribution', async (req, res) => {
     } else {
       const docs = await Session.find(baseFilter)
         .sort({ createdAt: -1 })
-        .limit(5000)
+        .limit(1500)
         .select('userId guestId score metrics.totalTimeMs metrics.moves metrics.maxReliableSpan metrics.meanIntervalMs')
         .lean();
 
@@ -284,7 +284,6 @@ router.get('/distribution', async (req, res) => {
     if (userId || guestId) {
       const ownerFilter = userId ? { userId } : { guestId, userId: null };
       const userDocs = await Session.find({ ...baseFilter, ...ownerFilter })
-        .sort({ createdAt: -1 })
         .limit(500)
         .select('score metrics.totalTimeMs metrics.moves metrics.maxReliableSpan metrics.meanIntervalMs')
         .lean();

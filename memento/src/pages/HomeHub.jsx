@@ -10,7 +10,6 @@ import {
   LogOut,
   LayoutGrid,
   Trophy,
-  Activity,
   BookOpen,
   User,
 } from 'lucide-react';
@@ -29,9 +28,6 @@ import './HomeHub.css';
 
 const LeaderboardsPage = lazy(() =>
   import('./LeaderboardsPage').then((m) => ({ default: m.LeaderboardsPage }))
-);
-const LabLogPage = lazy(() =>
-  import('./LabLog').then((m) => ({ default: m.LabLog }))
 );
 
 function formatInputLabel(str) {
@@ -258,7 +254,6 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
   const mobileTabs = [
     { id: 'hub', label: 'Hub', Icon: LayoutGrid },
     { id: 'leaderboards', label: 'Boards', Icon: Trophy },
-    { id: 'lab', label: 'Log', Icon: Activity },
     { id: 'methods', label: 'Methods', Icon: BookOpen },
   ];
   const activeMobileIdx = Math.max(0, mobileTabs.findIndex((t) => t.id === activeTab));
@@ -289,7 +284,6 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
             {[
               { id: 'hub', label: 'Hub' },
               { id: 'leaderboards', label: 'Leaderboards' },
-              { id: 'lab', label: 'Lab Log' },
               { id: 'methods', label: 'How It Works' },
             ].map((tab) => (
               <button
@@ -451,10 +445,6 @@ export function HomeHub({ user, summary, onLogout, onUserUpdated, onLaunchGame }
       {activeTab === 'leaderboards' ? (
         <Suspense fallback={<OrbitalLoader label="Loading boards" />}>
           <LeaderboardsPage isGuest={!user} />
-        </Suspense>
-      ) : activeTab === 'lab' ? (
-        <Suspense fallback={<OrbitalLoader label="Loading lab log" />}>
-          <LabLogPage />
         </Suspense>
       ) : activeTab === 'methods' ? (
         <MethodsPage />

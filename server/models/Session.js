@@ -33,7 +33,8 @@ const sessionSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
-sessionSchema.index({ status: 1, gameType: 1, mode: 1, 'deviceContext.inputType': 1 });
+sessionSchema.index({ status: 1, gameType: 1, mode: 1, 'deviceContext.inputType': 1, createdAt: -1 });
+sessionSchema.index({ userId: 1, gameType: 1, mode: 1, createdAt: -1 });
 sessionSchema.index(
   { guestExpiresAt: 1 },
   { expireAfterSeconds: 0, partialFilterExpression: { userId: null } }
