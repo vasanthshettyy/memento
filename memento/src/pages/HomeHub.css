@@ -540,6 +540,26 @@
       0 14px 36px -10px rgba(0, 0, 0, 0.7);
   }
 
+  .hub-header .hw-pill,
+  .hub-header .user-avatar-btn,
+  .hub-header .hub-mute-btn,
+  .hub-header .desktop-link-google {
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.25);
+    color: var(--text-primary);
+  }
+
+  .hub-header .streak-pill {
+    background: linear-gradient(180deg, rgba(230, 159, 0, 0.18) 0%, rgba(230, 159, 0, 0.08) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(230, 159, 0, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
   .hub-nav {
     position: relative;
     padding: 4px;
@@ -713,6 +733,11 @@
     padding: 4px 9px;
     font-size: 0.76rem;
     min-height: 34px;
+    background: linear-gradient(180deg, rgba(230, 159, 0, 0.18) 0%, rgba(230, 159, 0, 0.08) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(230, 159, 0, 0.32);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
   }
 
   .hub-page .hub-mute-btn {
@@ -722,6 +747,11 @@
     min-height: 36px;
     padding: 0;
     border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.25);
   }
 
   .mobile-account-wrap {
@@ -736,8 +766,11 @@
     min-height: 36px;
     padding: 4px 10px 4px 5px;
     border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%);
+    backdrop-filter: blur(14px) saturate(160%);
+    -webkit-backdrop-filter: blur(14px) saturate(160%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 4px 12px rgba(0, 0, 0, 0.25);
     color: var(--text-primary);
     font-family: var(--font-sans);
     font-size: 0.8rem;
