@@ -335,7 +335,11 @@
     font-size: 0.78rem;
   }
 
-  .lb-player span {
+  .lb-player .lb-avatar {
+    flex-shrink: 0;
+  }
+
+  .lb-player span:not(.lb-avatar) {
     display: inline-block;
     max-width: 110px;
     overflow: hidden;
