@@ -127,8 +127,6 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
   };
 
   const trimmedName = name.trim();
-  const isNameValid = trimmedName.length >= 2;
-  const showNameInvalid = name.length > 0 && !isNameValid;
   const trimmedEmail = email.trim();
   const isEmailValid = EMAIL_RE.test(trimmedEmail);
   const showEmailInvalid = email.length > 0 && !isEmailValid;
@@ -273,17 +271,12 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 <input
                   id="auth-name"
                   type="text"
-                  className={`auth-input ${showNameInvalid ? 'is-invalid' : name.length > 0 && isNameValid ? 'is-valid' : ''}`}
+                  className="auth-input"
                   placeholder="Your name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   autoComplete="name"
                 />
-                {name.length > 0 && (
-                  <span className={`auth-field-hint ${isNameValid ? 'is-green' : 'is-vermilion'}`}>
-                    {isNameValid ? 'Valid name' : 'Enter at least 2 characters'}
-                  </span>
-                )}
               </div>
             )}
 
