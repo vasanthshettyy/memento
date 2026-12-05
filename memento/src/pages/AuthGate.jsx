@@ -271,10 +271,11 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 <input
                   id="auth-name"
                   type="text"
+                  maxLength={40}
                   className="auth-input"
-                  placeholder="Your name"
+                  placeholder="Your name (letters & numbers only)"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  onChange={(e) => setName(e.target.value.replace(/[^a-zA-Z0-9 .'-]/g, ''))}
                   autoComplete="name"
                 />
               </div>
@@ -286,11 +287,12 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                 id="auth-email"
                 type="email"
                 required
+                maxLength={100}
                 className={`auth-input ${showEmailInvalid ? 'is-invalid' : showEmailValid ? 'is-valid' : ''}`}
                 placeholder="you@example.com"
                 value={email}
                 onChange={(e) => {
-                  setEmail(e.target.value);
+                  setEmail(e.target.value.replace(/[^a-zA-Z0-9@._+-]/g, ''));
                   if (localError) setLocalError('');
                 }}
                 aria-invalid={showEmailInvalid}
@@ -311,6 +313,7 @@ export function AuthGate({ onGuestStart, onEmailAuth, loading = false, error = '
                   type={showPassword ? 'text' : 'password'}
                   required
                   minLength={8}
+                  maxLength={64}
                   className={`auth-input auth-input--pw ${showPasswordInvalid ? 'is-invalid' : isPasswordValid ? 'is-valid' : ''}`}
                   placeholder={intent === 'signup' ? 'At least 8 characters' : 'Your password'}
                   value={password}
